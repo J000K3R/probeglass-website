@@ -52,7 +52,7 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="eyebrow">Self-hosted · Single binary · SQLite</p>
+      <a class="release-banner" href="#new"><b>0.4.0</b><span>The big redesign: a new look from dashboard to settings</span></a>
       <h1>Know when something<br>in your homelab breaks.</h1>
       <p class="lede">
         ProbeGlass watches your servers, services and network, and tells you
@@ -70,7 +70,7 @@
       <ul class="badges">
         <li>~14 MB binary</li>
         <li>~3 MB RAM idle</li>
-        <li>amd64 · arm64 · armv7</li>
+        <li>amd64, arm64 and armv7</li>
         <li>MIT licensed</li>
         <li><a class="badge-link" href="https://github.com/J000K3R/probeglass"
                aria-label="ProbeGlass on GitHub">★ <span data-gh-stars>GitHub</span></a></li>
@@ -78,9 +78,9 @@
     </div>
 
     <figure class="hero-shot">
-      <img src="img/dashboard.svg" width="720" height="450"
-           alt="Illustration of the ProbeGlass dashboard: a top bar with the section tabs, the layout switcher and the account chip, then a status summary, then groups of sensor cards each showing a name, a target, a response time and a sparkline.">
-      <figcaption>The dashboard. Illustration, not a screenshot.</figcaption>
+      <img src="img/dashboard.png" width="1600" height="1000"
+           alt="The ProbeGlass dashboard: a sentence at the top saying what is wrong, counts of sensors up, slow and down, and groups of sensors drawn as lamps in a rack, each with a name, a response time and a sparkline.">
+      <figcaption>The dashboard in 0.4.0, on invented data.</figcaption>
     </figure>
   </div>
 </section>
@@ -92,6 +92,42 @@
     <div><strong>6</strong><span>alert channels</span></div>
     <div><strong>7 d / 90 d / ∞</strong><span>history tiers</span></div>
     <div><strong>1</strong><span>file to back up</span></div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------------- new -->
+<section id="new" class="section">
+  <div class="wrap">
+    <h2>0.4.0: the big redesign</h2>
+    <p class="section-lede">
+      Nothing you set up changes. Everything you look at does.
+    </p>
+    <div class="new-grid">
+      <figure class="new-shot">
+        <img src="img/settings-overview.png" width="1600" height="1000" loading="lazy"
+             alt="The settings overview: tiles for Look, Widgets, Monitoring, Access, Backup and Help, each with an icon and a line on what it holds.">
+      </figure>
+      <ul class="new-list">
+        <li><strong>A dashboard that says what is wrong.</strong> One sentence
+        at the top, and every sensor a lamp in a rack.</li>
+        <li><strong>Settings you can find your way through.</strong> An
+        overview to start from, a sidebar with jump links, and pictures
+        instead of dropdowns.</li>
+        <li><strong>Eight themes.</strong> Light, Mist, Midnight, true Black,
+        Graphite, Forest and Plum, or Auto to follow the system.</li>
+        <li><strong>One look everywhere.</strong> Sign-in, dialogs, the sensor
+        editor, the status page, this website and the documentation.</li>
+      </ul>
+    </div>
+    <div class="theme-strip" aria-label="Four of the eight themes">
+      <img src="img/theme-light.png" width="800" height="500" loading="lazy" alt="The dashboard in the Light theme.">
+      <img src="img/theme-dark.png" width="800" height="500" loading="lazy" alt="The dashboard in the Midnight theme.">
+      <img src="img/theme-black.png" width="800" height="500" loading="lazy" alt="The dashboard in the Black theme.">
+      <img src="img/theme-forest.png" width="800" height="500" loading="lazy" alt="The dashboard in the Forest theme.">
+    </div>
+    <p class="new-more">
+      <a href="roadmap.html">What changed, and what 0.5.0 brings</a>
+    </p>
   </div>
 </section>
 
@@ -199,21 +235,21 @@
   <div class="wrap">
     <h2>The tour</h2>
     <p class="section-lede">
-      What the three screens you will spend your time on look like.
-      These are illustrations drawn from the real interface, not screenshots.
+      What the screens you will spend your time on look like, on invented
+      data.
     </p>
 
     <div class="tour">
       <figure class="tour-item">
-        <img src="img/dashboard.svg" width="720" height="450"
-             alt="The dashboard: a top bar with the layout switcher and the account chip, a summary strip of counts, then sensor cards in groups, each with a status dot, a response time and a latency sparkline.">
+        <img src="img/dashboard-tree.png" width="1600" height="900" loading="lazy"
+             alt="The dashboard as a tree: sites, then groups, then sensors, each with its state and response time.">
         <figcaption>
           <h3>Dashboard</h3>
           <p>
-            Every sensor as a card, grouped the way you grouped them, each with
-            its current state, response time and a sparkline of the last few
-            probes. Anything failing sorts to the top of its group. Four more
-            views sit behind the switcher in the top bar: a list, a tree folded
+            Every sensor as a lamp in a rack, grouped the way you grouped them,
+            each with its current state, response time and a sparkline of the
+            last few probes. Anything failing sorts to the top of its group. More
+            views sit behind the switcher in the top bar: a list, this tree folded
             by site and then by group, a wall of tiles with a heartbeat, and a
             map of where the places physically are — drawn from data in the
             binary, coastlines, lakes and rivers, country borders, Austria's
@@ -224,7 +260,7 @@
       </figure>
 
       <figure class="tour-item">
-        <img src="img/detail.svg" width="720" height="450"
+        <img src="img/detail.png" width="1600" height="1000" loading="lazy"
              alt="A sensor detail view: a response-time chart over 24 hours, an uptime bar for the last thirty days, and a list of recent results.">
         <figcaption>
           <h3>One sensor, in detail</h3>
@@ -252,9 +288,9 @@
 
     <div class="tour-demo">
       <p>
-        These are drawings. If you would rather click the real thing, the whole
-        dashboard runs in your browser on invented data — open a sensor, follow
-        a chart across a week, acknowledge an incident.
+        Rather click the real thing? The whole dashboard runs in your browser on
+        invented data: open a sensor, follow a chart across a week, acknowledge
+        an incident.
       </p>
       <a class="btn btn-primary" href="demo.html">Open the live demo</a>
     </div>
@@ -358,6 +394,12 @@
     <p class="section-lede">
       One container. Then open it and set a password.
     </p>
+
+    <a class="mos-hub" href="https://mos-official.net/de/apps.html?search=probeglass">
+      <span class="mos-hub-mark" aria-hidden="true"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M11 1.5 20 6.5v9L11 20.5 2 15.5v-9Z"/><path d="M2 6.5 11 11.5l9-5M11 11.5v9"/></svg></span>
+      <span><strong>Running MOS? Install it from the MOS Hub.</strong>
+      ProbeGlass is in the app catalogue, no Compose file needed.</span>
+    </a>
 
     <div class="install-grid">
       <div class="install-main">

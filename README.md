@@ -1,3 +1,13 @@
+<p align="center">
+  <a href="https://github.com/j000k3r/probeglass">
+    <img src="site/img/banner.svg" alt="ProbeGlass: know when something in your homelab breaks. Self-hosted, one container, open source." width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://mos-official.net/de/apps.html?search=probeglass"><img src="site/img/mos-hub.svg" alt="Find ProbeGlass in the MOS Hub" height="44"></a>
+</p>
+
 # probeglass-website
 
 The landing page for [ProbeGlass](https://github.com/j000k3r/probeglass) —

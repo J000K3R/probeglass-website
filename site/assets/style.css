@@ -9,49 +9,67 @@
 
 /* ------------------------------------------------------------------ tokens */
 
+@font-face { font-family: "Bricolage Grotesque"; src: url("fonts/bricolage-grotesque.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url("fonts/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
 :root {
   color-scheme: dark;
 
-  --bg: #0e1116;
-  --surface: #151a21;
-  --surface-2: #1c232c;
-  --border: #262e3a;
-  --border-strong: #38424f;
-  --text: #e6ebf2;
-  --text-dim: #9aa7b8;
-  --text-faint: #6b7889;
+  --bg: #0d1220;
+  --surface: #141c2d;
+  --surface-2: #1a2336;
+  --surface-3: #222c42;
+  --border: rgb(160 178 210 / 13%);
+  --border-strong: rgb(160 178 210 / 24%);
+  --text: #eaf0f8;
+  --text-dim: #9eabc0;
+  --text-faint: #6d7a90;
+  --glass: rgb(22 30 48 / 66%);
+  --glass-strong: rgb(24 32 52 / 86%);
+  --shadow: 0 18px 40px rgb(2 6 18 / 45%);
 
-  --ok: #22c55e;
-  --warn: #f59e0b;
-  --crit: #ef4444;
+  --ok: #3ddc97;
+  --warn: #ffb547;
+  --crit: #ff5c6c;
+  --maint: #b79cff;
 
-  --accent: #60a5fa;
-  --accent-soft: rgb(96 165 250 / 12%);
-  --accent-ink: #0b1220;
+  --accent: #8fb4ff;
+  --accent-soft: rgb(143 180 255 / 12%);
+  --accent-ink: #0b1430;
 
+  --radius-lg: 22px;
   --radius: 14px;
-  --radius-sm: 9px;
-  --wrap: 1120px;
+  --radius-sm: 10px;
+  --wrap: 1160px;
   --wrap-narrow: 760px;
 
-  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+  --font: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  --display: "Bricolage Grotesque", var(--font);
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: light) {
   :root {
     color-scheme: light;
-    --bg: #f5f7fb;
+    --bg: #e9eef6;
     --surface: #ffffff;
-    --surface-2: #eef2f7;
-    --border: #dce3ec;
-    --border-strong: #c2cddb;
-    --text: #131922;
-    --text-dim: #4d5a6b;
-    --text-faint: #7a8798;
-    --accent: #2563eb;
-    --accent-soft: rgb(37 99 235 / 9%);
+    --surface-2: #f2f5fa;
+    --surface-3: #e7ecf4;
+    --border: rgb(30 45 80 / 11%);
+    --border-strong: rgb(30 45 80 / 20%);
+    --text: #101a30;
+    --text-dim: #4d5b73;
+    --text-faint: #7c889c;
+    --glass: rgb(255 255 255 / 64%);
+    --glass-strong: rgb(255 255 255 / 88%);
+    --shadow: 0 14px 34px rgb(16 26 48 / 10%);
+    --ok: #0f9d63;
+    --warn: #c27400;
+    --crit: #e0283c;
+    --maint: #7a52e0;
+    --accent: #2f5fe0;
+    --accent-soft: rgb(47 95 224 / 9%);
     --accent-ink: #ffffff;
   }
 }
@@ -511,3 +529,117 @@ details p { margin: 0.8rem 0 0.2rem; color: var(--text-dim); font-size: 0.94rem;
   .topbar, .copy, .cta-band { display: none; }
   a { color: #000; text-decoration: underline; }
 }
+
+
+/* ================================================================ new look
+   The dashboard's 0.4 look, carried over: the same faces, the same glass,
+   the same glow behind the page, and no capitals on labels. */
+
+body { font-variant-numeric: tabular-nums; }
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto 0; height: 720px; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(55% 70% at 15% 0%, color-mix(in oklab, var(--ok) 16%, transparent), transparent 70%),
+    radial-gradient(45% 60% at 85% 5%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%);
+  filter: blur(10px);
+}
+h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; }
+h1 { font-weight: 750; font-size: clamp(2.4rem, 5.6vw, 4.2rem); line-height: 1.05; }
+h2 { font-weight: 700; }
+h3 { font-weight: 650; }
+h4 { text-transform: none; letter-spacing: 0; font-size: 0.9rem; font-weight: 600; color: var(--text-dim); }
+.eyebrow { text-transform: none; letter-spacing: 0; font-size: 0.92rem; }
+th { text-transform: none; letter-spacing: 0; font-size: 0.85rem; }
+.now-kicker { text-transform: none; letter-spacing: 0; font-size: 0.82rem; }
+
+.topbar {
+  top: 0.75rem; margin: 0.75rem 1rem 0;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.brand { font-family: var(--display); font-weight: 700; font-size: 1.12rem; }
+.brand img { width: 28px; height: 28px; }
+@media (max-width: 820px) { .nav { border-radius: 0 0 var(--radius-lg) var(--radius-lg); } }
+
+.btn { border-radius: 999px; padding: 0.72rem 1.4rem; transition: transform .15s, border-color .15s, box-shadow .15s; }
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+.hero-shot img, .tour-item img {
+  border-color: var(--border-strong); border-radius: var(--radius-lg);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 35%);
+}
+
+.strip { background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.strip-grid strong { font-family: var(--display); font-size: 1.6rem; font-weight: 700; }
+
+.section-alt { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+.card, .install-side, .now-card, details, .tour-demo, .roadmap-suggested .roadmap-body {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-radius: var(--radius-lg);
+}
+.card { transition: transform .16s, border-color .16s; }
+.card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+.table-wrap { border-radius: var(--radius-lg); }
+table { background: var(--glass); }
+.cta-band { background: transparent; }
+.footer { background: color-mix(in srgb, var(--surface) 40%, transparent); }
+
+/* The release banner at the top of the landing page. */
+.release-banner {
+  display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+  margin: 0 0 1.25rem; padding: 0.35rem 0.4rem 0.35rem 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: 999px; background: var(--glass);
+  font-size: 0.9rem; color: var(--text-dim); text-decoration: none;
+}
+.release-banner:hover { text-decoration: none; border-color: var(--accent); color: var(--text); }
+.release-banner b {
+  padding: 0.15rem 0.65rem; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 650;
+}
+.release-banner span { padding-right: 0.6rem; }
+
+/* ---------------------------------------------------------- what is new */
+.new-grid {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 2rem; align-items: center; margin-top: 1.5rem;
+}
+.new-shot { margin: 0; }
+.new-shot img, .theme-strip img {
+  display: block; width: 100%; height: auto;
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.55);
+}
+.new-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.new-list li { padding-left: 1rem; border-left: 2px solid var(--accent); color: var(--text-dim); }
+.new-list strong { display: block; color: var(--text); }
+.theme-strip {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem; margin-top: 2rem;
+}
+.theme-strip img { border-radius: var(--radius); }
+.new-more { margin-top: 1.25rem; }
+@media (max-width: 860px) {
+  .new-grid { grid-template-columns: 1fr; }
+  .theme-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ------------------------------------------------------------ MOS Hub */
+.mos-hub {
+  display: flex; align-items: center; gap: 1rem; margin: 0 0 1.75rem;
+  padding: 1rem 1.25rem; border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--glass); color: var(--text-dim); text-decoration: none;
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.mos-hub:hover { text-decoration: none; border-color: var(--accent); color: var(--text); }
+.mos-hub strong { display: block; color: var(--text); font-family: var(--display); font-size: 1.1rem; }
+.mos-hub-mark {
+  flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+}
+.mos-hub-mark svg { width: 1.4rem; height: 1.4rem; }

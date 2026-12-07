@@ -71,119 +71,40 @@
   <div class="wrap narrow">
     <p class="eyebrow">Now</p>
     <p class="roadmap-now-text">
-      0.3.0 is released, and <code>ghcr.io/j000k3r/probeglass:0.3.0</code> is the
-      tag to pin — <code>:dev</code> follows the branch under development, where
-      0.4.0 is being built. One container, one SQLite file, and the same small
-      dependency set it has always had.
+      0.4.0 is the big redesign. Nothing you set up changes, but everything you
+      look at does: the dashboard, the settings, the sign-in, the dialogs and the
+      status page share one new look. <code>ghcr.io/j000k3r/probeglass:0.3.0</code>
+      stays the tag to pin until 0.4.0 is out; <code>:dev</code> already runs it.
     </p>
 
     <div class="now-grid">
       <article class="now-card">
-        <p class="now-kicker">Released in 0.3.0</p>
-        <h3>Metrics a scraper can read</h3>
-        <p>A read-only <code>/metrics</code> endpoint for Prometheus: sensor state,
-        the 24-hour, 7-day and 30-day uptime, the last latency and the open
-        incidents — behind a token of its own, not the API key.</p>
+        <p class="now-kicker">New in 0.4.0</p>
+        <h3>A dashboard that says what is wrong</h3>
+        <p>One sentence at the top names what is down or slow. Below it every
+        sensor is a lamp in a rack, so a red one finds you before you look for
+        it. The list, tree, wall and map views follow the same look.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.3.0</p>
-        <h3>Scan the LAN, then pick the sensors</h3>
-        <p>Give it a private range: ProbeGlass finds the hosts and services it
-        knows, identifies SNMP devices, and suggests ping, HTTP, TLS and SNMP
-        sensors — with the matching template named. Tick what you want and add
-        them in one group.</p>
+        <p class="now-kicker">New in 0.4.0</p>
+        <h3>Settings you can find your way through</h3>
+        <p>An overview of tiles to start from, a sidebar of categories with jump
+        links to each section, pictures instead of dropdowns, and the
+        explanations tucked behind small question marks.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.3.0</p>
-        <h3>A public status page you build yourself</h3>
-        <p>A read-only page at its own link for the people who use the homelab.
-        Title, logo, uploaded background image, theme, accent and four layouts,
-        including one with a day-by-day uptime strip and a response-time curve
-        under every service; sections you name — or built from your dashboard
-        groups in one step; per-page switches for the uptime windows, logos,
-        heartbeats, incidents and causes, and a 30/60/90-day history window;
-        status messages with their own colour and symbol.
-        The link can be rotated or switched off, an administrator gets an edit
-        link from the page itself, and no address or credential appears.</p>
+        <p class="now-kicker">New in 0.4.0</p>
+        <h3>Eight themes</h3>
+        <p>Light and Mist for the day; Midnight, true Black for OLED screens,
+        Graphite, Forest and Plum for the night; or Auto to follow the system.
+        Each combines with an accent colour, a density and a typeface.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.3.0</p>
-        <h3>A certificate inventory</h3>
-        <p>Every certificate an HTTPS, TLS-enabled TCP or TLS sensor has met, on
-        one page and sorted by expiry: the sensor it belongs to, who issued it,
-        the names on it and the days left. Expired and within-30-days have their
-        own filters, and a row opens its sensor.</p>
-      </article>
-      <article class="now-card">
-        <p class="now-kicker">Released in 0.3.0</p>
-        <h3>SNMP v3, and a catalogue of device templates</h3>
-        <p>User, authentication and encryption for SNMP. The catalogue carries
-        templates for QNAP, Synology, UniFi, APC, MikroTik, pfSense, Proxmox,
-        TrueNAS, printers and the <strong>MOS NAS OS</strong> — plus application
-        templates for Home Assistant, Pi-hole, AdGuard, Grafana, Portainer,
-        Jellyfin, Uptime Kuma, Node-RED, Mosquitto and Shelly, the *Arr apps
-        (Sonarr, Radarr, Lidarr, Prowlarr, Bazarr) and Paperless. The Ubiquiti
-        line is covered from access point to switch, gateway, Protect and airMAX.
-        The MOS template goes further: <strong>Check device</strong> asks the API
-        what the NAS actually has — disks, pools, Docker/LXC containers, VMs and
-        hardware sensors — and offers each as a tickable sensor.</p>
-      </article>
-      <article class="now-card">
-        <p class="now-kicker">Released in 0.2.3</p>
-        <h3>Six more sensor types</h3>
-        <p>An SSH banner, SMTP and IMAP greetings, a UDP port, an ICMP TTL/hop
-        probe and an HTTP redirect chain that reports where it ends. Each is the
-        smallest exchange that answers its question.</p>
-      </article>
-      <article class="now-card">
-        <p class="now-kicker">Released in 0.2.3</p>
-        <h3>A sensor editor that chooses</h3>
-        <p>The type is a grouped, searchable chooser; group, place, tag and
-        dependency fields use the same picker, and every option is a visible chip
-        instead of a dropdown. The dependency list shows each sensor's state, and
-        groups are arranged by dragging their rows in Settings or their headings
-        on the dashboard.</p>
-      </article>
-      <article class="now-card">
-        <p class="now-kicker">Released in 0.2.3</p>
-        <h3>Gotify, the seventh channel</h3>
-        <p>The self-hosted push server a homelab already runs: an address and an
-        app token, a priority that follows the event or is set on the channel.</p>
-      </article>
-      <article class="now-card">
-        <p class="now-kicker">Released in 0.2.3</p>
-        <h3>Example data you can see</h3>
-        <p>Four brand pictures, two maintenance windows and a week of invented
-        history, so the first dashboard is neither empty nor a wall of grey.</p>
-      </article>
-      <article class="now-card">
-        <p class="now-kicker">Released in 0.2.3</p>
-        <h3>Escalation</h3>
-        <p>A second channel list and a delay on the sensor: an incident nobody
-        acknowledged after that long is told once, and an acknowledgement stops
-        it.</p>
-      </article>
-      <article class="now-card">
-        <p class="now-kicker">Released in 0.2.3</p>
-        <h3>probeglass.yaml from the running setup</h3>
-        <p>The Backup panel writes the sites, channels and sensors as the file the
-        daemon already reads, so a setup made in the browser can become the
-        versioned one.</p>
-      </article>
-      <article class="now-card">
-        <p class="now-kicker">Released in 0.2.2</p>
-        <h3>Dependencies, symbols, one scale</h3>
-        <p>One outage behind a parent is one incident. A sensor, a place and a
-        group heading can wear a symbol — ours, yours, or one searched for
-        online — and the dashboard's measurements are two scales instead of
-        fifteen type sizes.</p>
-      </article>
-      <article class="now-card">
-        <p class="now-kicker">Before that</p>
-        <h3>0.2.0 and 0.2.1</h3>
-        <p>Maintenance windows, German as a second language, and a card that says
-        when its sensor is inside a window. The container became the only thing
-        that ships.</p>
+        <p class="now-kicker">New in 0.4.0</p>
+        <h3>Glass, from sign-in to status page</h3>
+        <p>Frosted panels over a soft glow, a display typeface for headings and a
+        new gauge as the mark. The website and the documentation now wear the
+        same look.</p>
       </article>
     </div>
 
@@ -203,36 +124,67 @@
       <span class="roadmap-node roadmap-node--next" aria-hidden="true"></span>
       <div class="roadmap-head">
         <h2>Next</h2>
-        <span class="roadmap-chip roadmap-chip--next">0.4.0 and beyond</span>
+        <span class="roadmap-chip roadmap-chip--next">0.5.0</span>
       </div>
       <p class="section-lede">
-        What 0.4.0 can hold. Ordered by value per unit of work.
+        What 0.5.0 is planned to hold, ordered by value per unit of work.
+        Plans, not promises.
       </p>
       <ul class="roadmap-list">
         <li>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 13.5 2.5M11.5 4.5l1.6 1.6M10 6l1.2 1.2"/></svg>
+          <span><strong>Read-only API keys.</strong> Several named keys that can read but never change anything, so a wall display, a script or a smart home can ask for status without an administrator’s key.</span>
+        </li>
+        <li>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5 8 2.8l5.5 4.7"/><path d="M4 6.5v6.7h8V6.5"/><path d="M6.6 13.2V9.6h2.8v3.6"/></svg>
+          <span><strong>Home Assistant integration.</strong> A custom integration, installable through HACS, that shows every sensor as an entity with its state and response time.</span>
+        </li>
+        <li>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.6"/><path d="M4.8 6h6.4M4.8 8.5h6.4M4.8 11h3.6"/></svg>
+          <span><strong>A syslog receiver.</strong> Switches, routers and NAS boxes send their logs to ProbeGlass. A syslog sensor goes down on a matching message, or when a device goes quiet for too long.</span>
+        </li>
+        <li>
           <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="3.9" rx="5" ry="2.1"/><path d="M3 3.9v8.2c0 1.16 2.24 2.1 5 2.1s5-.94 5-2.1V3.9M3 8c0 1.16 2.24 2.1 5 2.1s5-.94 5-2.1"/></svg>
-          <span><strong>SLA reports</strong> built from the daily rollups that
-          are already kept forever.</span>
+          <span><strong>Scheduled backups with a history.</strong> A nightly backup into a folder you choose, the last few kept, each one listed in Settings with a restore button.</span>
         </li>
         <li>
-          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="3.7" cy="8" r="1.9"/><circle cx="12.3" cy="3.7" r="1.9"/><circle cx="12.3" cy="12.3" r="1.9"/><path d="M5.4 7.1 10.7 4.7M5.4 8.9 10.7 11.3"/></svg>
-          <span><strong>Remote probes</strong> — a second instance reporting into
-          the first, for watching the homelab from outside.</span>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="5.5" r="2.6"/><path d="M1.8 13.5c.6-2.5 2.4-3.8 4.7-3.8s4.1 1.3 4.7 3.8"/><path d="M12.5 5.5v4M10.5 7.5h4"/></svg>
+          <span><strong>Invitations and last activity.</strong> An invitation link instead of a password passed on by hand, and when each account was last active.</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ----------------------------------------------------------------- later -->
+<section class="section section-alt">
+  <div class="wrap narrow">
+    <div class="roadmap-row">
+      <span class="roadmap-node roadmap-node--next" aria-hidden="true"></span>
+      <div class="roadmap-head">
+        <h2>Later</h2>
+        <span class="roadmap-chip roadmap-chip--later">after 0.5.0</span>
+      </div>
+      <ul class="roadmap-list">
+        <li>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="3.9" rx="5" ry="2.1"/><path d="M3 3.9v8.2c0 1.16 2.24 2.1 5 2.1s5-.94 5-2.1V3.9M3 8c0 1.16 2.24 2.1 5 2.1s5-.94 5-2.1"/></svg>
+          <span><strong>SLA reports</strong> built from the daily rollups that are already kept forever.</span>
         </li>
         <li>
-          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="3.7" cy="8" r="1.9"/><circle cx="12.3" cy="3.7" r="1.9"/><circle cx="12.3" cy="12.3" r="1.9"/><path d="M5.4 7.1 10.7 4.7M5.4 8.9 10.7 11.3"/></svg>
-          <span><strong>A notification digest</strong> instead of only
-          event-driven alerts.</span>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3.7" cy="8" r="1.9"/><circle cx="12.3" cy="3.7" r="1.9"/><circle cx="12.3" cy="12.3" r="1.9"/><path d="M5.4 7.1 10.7 4.7M5.4 8.9 10.7 11.3"/></svg>
+          <span><strong>Remote probes:</strong> a second instance reporting into the first, for watching the homelab from outside.</span>
+        </li>
+        <li>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3.7" cy="8" r="1.9"/><circle cx="12.3" cy="3.7" r="1.9"/><circle cx="12.3" cy="12.3" r="1.9"/><path d="M5.4 7.1 10.7 4.7M5.4 8.9 10.7 11.3"/></svg>
+          <span><strong>A notification digest</strong> as well as event-driven alerts.</span>
         </li>
         <li>
           <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.9 3.3 3.7v4c0 2.9 1.9 5 4.7 6.3 2.8-1.3 4.7-3.4 4.7-6.3v-4Z"/><path d="M6.05 8.1 7.5 9.5l2.55-2.7"/></svg>
-          <span><strong>OIDC login</strong> for homelabs that already run an
-          identity provider.</span>
+          <span><strong>OIDC login</strong> for homelabs that already run an identity provider.</span>
         </li>
         <li>
           <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="3.9" rx="5" ry="2.1"/><path d="M3 3.9v8.2c0 1.16 2.24 2.1 5 2.1s5-.94 5-2.1V3.9M3 8c0 1.16 2.24 2.1 5 2.1s5-.94 5-2.1"/></svg>
-          <span><strong>An optional Postgres backend</strong> for instances that
-          outgrow one SQLite file.</span>
+          <span><strong>An optional Postgres backend</strong> for instances that outgrow one SQLite file.</span>
         </li>
       </ul>
     </div>
