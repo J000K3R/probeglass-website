@@ -17,7 +17,7 @@
 // what a probe is.
 
 import { t } from './i18n.js';
-import { esc, fmtPct, fmtLatency, fmtAgo, heartbeat } from './charts.js';
+import { esc, fmtPct, fmtLatency, fmtAgo, heartbeat, jobStrips, upsShort } from './charts.js';
 import { colourAttr, groupIcon, groupOf, iconMarkup } from './icons.js';
 
 /**
@@ -264,13 +264,13 @@ export function tile(sensor, ctx) {
         ${ctx.statusPill(sensor)}
         <span class="tile-name" title="${esc(sensor.target)}">${iconMarkup(sensor.icon, { size: 16, cls: 'icon-lead' })}${esc(sensor.name)}</span>
       </header>
-      ${heartbeat(beats, {
+      ${sensor.backup_jobs?.length ? jobStrips(sensor.backup_jobs) : heartbeat(beats, {
         empty: t('heartbeat.none'),
         label: (i, ok) => `${t('heartbeat.check', { i: i + 1, n: beats.length })} · ` +
           t(ok ? 'heartbeat.ok' : 'heartbeat.fail'),
       })}
       <div class="tile-meta">
-        <span>${esc(fmtLatency(sensor.latency_ms))}</span>
+        <span>${esc((sensor.type === 'nut' && upsShort(sensor.metrics)) || fmtLatency(sensor.latency_ms))}</span>
         <span>24h ${esc(fmtPct(sensor.uptime_24h))}</span>
         <span class="muted">${esc(fmtAgo(sensor.last_sensor))}</span>
       </div>

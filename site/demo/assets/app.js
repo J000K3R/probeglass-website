@@ -65,6 +65,7 @@ const state = {
   certFilter: 'all',
   channels: [],
   channelTypes: [],
+  report: null,
   // The sites. They arrive with the summary rather than on their own request, so
   // every view that groups by place already has them by the time it draws.
   sites: [],
@@ -102,6 +103,9 @@ const state = {
   // newReadKey is the one just made: its secret is shown until the panel is
   // redrawn for another reason, and never again after that.
   readKeys: [],
+  backups: null,
+  invites: [],
+  newInvite: null,
   newReadKey: null,
   // statusPage is the public page the operator shares: its link, the sensors it
   // draws and whether it repeats a probe's words. Only an administrator's.
@@ -681,7 +685,8 @@ async function repaintForLanguage() {
 function repaintAuth() {
   const form = $('#auth-form');
   if (!form || !form.dataset.mode) return;
-  $('#auth-hint').textContent = form.dataset.mode === 'setup'
+  const mode = form.dataset.mode;
+  $('#auth-hint').textContent = mode === 'invite' ? inviteHint() : mode === 'setup'
     ? t('auth.setupTitle')
     : t('auth.loginHint');
   authMeter?.();
@@ -767,6 +772,10 @@ async function boot() {
       showAuth('setup');
       return;
     }
+    if (inviteToken()) {
+      await showInvite();
+      return;
+    }
     if (!state.session.authenticated) {
       showAuth('login');
       return;
@@ -789,18 +798,56 @@ let authMeter = null;
 // thing to leak.
 let authChallenge = '';
 
+/**
+ * inviteToken reads an invitation token out of the address: #/invite/pgi_….
+ *
+ * The token lives in the fragment, which the browser never sends anywhere, so it
+ * stays out of every server and proxy log on the way.
+ */
+function inviteToken() {
+  const m = /^#\/invite\/(pgi_[A-Za-z0-9_-]+)$/.exec(location.hash);
+  return m ? m[1] : '';
+}
+
+// inviteRole is the role the open invitation grants, for the hint above the form.
+let inviteRole = '';
+
+/** showInvite checks the link and shows the form to choose a name and password. */
+async function showInvite() {
+  try {
+    const out = await api('/api/invite/check', { method: 'POST', body: { token: inviteToken() } });
+    inviteRole = out.role;
+    showAuth('invite');
+  } catch (err) {
+    history.replaceState(null, '', '#/');
+    if (state.session?.authenticated) {
+      showApp();
+      toast(err.message, 'error');
+      return;
+    }
+    showAuth('login');
+    $('#auth-error').textContent = err.message;
+  }
+}
+
+function inviteHint() {
+  return t('invites.welcome', { role: t(`users.role.${inviteRole}`) });
+}
+
 function showAuth(mode) {
   $('#boot').hidden = true;
   $('#app').hidden = true;
   const view = $('#auth');
   view.hidden = false;
 
-  const setup = mode === 'setup';
+  // An invitation chooses a new password exactly like setup does, so it gets the
+  // confirmation field and the strength meter too.
+  const setup = mode === 'setup' || mode === 'invite';
   const form = $('#auth-form');
   form.dataset.mode = mode;
   form.dataset.step = 'password';
   authChallenge = '';
-  $('#auth-hint').textContent = setup ? t('auth.setupTitle') : t('auth.loginHint');
+  $('#auth-hint').textContent = mode === 'invite' ? inviteHint() : setup ? t('auth.setupTitle') : t('auth.loginHint');
   $('#auth-confirm-row').hidden = !setup;
   // The strength meter is for choosing a password, not for typing one you
   // already have: on the sign-in screen it would grade a password nobody can
@@ -812,7 +859,7 @@ function showAuth(mode) {
   $('#auth-back').hidden = true;
   $('#auth-password').autocomplete = setup ? 'new-password' : 'current-password';
   $('#auth-username').autocomplete = setup ? 'username' : 'username';
-  $('#auth-submit').textContent = setup ? t('auth.continue') : t('auth.signIn');
+  $('#auth-submit').textContent = mode === 'invite' ? t('invites.createAccount') : setup ? t('auth.continue') : t('auth.signIn');
 
   // Mounted once: the input element persists across calls, and a second meter
   // would add a second listener to it.
@@ -844,12 +891,13 @@ $('#auth-form').addEventListener('submit', async (event) => {
   const username = $('#auth-username').value.trim();
   const password = $('#auth-password').value;
   const setup = form.dataset.mode === 'setup';
+  const invite = form.dataset.mode === 'invite';
 
   // Setup is two steps: the credentials, then how much of the interface to show.
   // The first step validates and moves on without a request, so the mode is
   // stored in the same write that creates the account — there is no window in
   // which an installation is set up but unanswered.
-  if (setup && form.dataset.step === 'password') {
+  if ((setup || invite) && form.dataset.step === 'password') {
     if (!username || username.length > 64 || /\s/.test(username)) {
       error.textContent = t('auth.usernameTooShort');
       $('#auth-username').focus();
@@ -863,6 +911,8 @@ $('#auth-form').addEventListener('submit', async (event) => {
       error.textContent = t('auth.mismatch');
       return;
     }
+  }
+  if (setup && form.dataset.step === 'password') {
     form.dataset.step = 'mode';
     $('#auth-password-step').hidden = true;
     $('#auth-mode-step').hidden = false;
@@ -877,7 +927,10 @@ $('#auth-form').addEventListener('submit', async (event) => {
   button.disabled = true;
   button.textContent = t('auth.working');
   try {
-    if (form.dataset.step === 'code') {
+    if (invite) {
+      await api('/api/invite/accept', { method: 'POST', body: { token: inviteToken(), username, password } });
+      history.replaceState(null, '', '#/');
+    } else if (form.dataset.step === 'code') {
       await api('/api/login/totp', {
         method: 'POST',
         body: { challenge: authChallenge, code: $('#auth-code').value.trim() },
@@ -1290,6 +1343,26 @@ function patchSensorFromResult(event) {
   // The open window is something somebody is reading; see noteDetailProbe.
   if (state.detail === view.id) noteDetailProbe(view);
   patchSensorNode(view, false);
+  if (view.type === 'duplicati') void refreshBackupJobs(view);
+}
+
+/**
+ * refreshBackupJobs re-reads a Duplicati sensor's jobs after it was probed. The
+ * probe result says only up or down; the lines on the card are about the jobs,
+ * and a job that just finished a run belongs on them.
+ */
+async function refreshBackupJobs(view) {
+  try {
+    const data = await api(`/api/sensors/${view.id}/duplicati?runs=20`);
+    view.backup_jobs = (data.jobs || [])
+      .slice()
+      .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
+      .map((j) => ({
+        name: j.name, state: j.state, problem: j.problem, last_finished: j.last_finished,
+        runs: (data.runs?.[j.job_id] || []).map((r) => r.result).reverse(),
+      }));
+    patchSensorNode(view, false);
+  } catch { /* the next refresh brings them */ }
 }
 
 /** applyResult copies one probe result onto the sensor it belongs to. */
@@ -1297,6 +1370,7 @@ function applyResult(view, result) {
   view.latency_ms = result.latency_ms;
   view.status_code = result.status_code;
   view.message = result.message;
+  view.metrics = result.metrics;
   view.last_sensor = result.ts;
   view.sparkline = (view.sparkline || []).concat([result.success ? result.latency_ms : 0]).slice(-PROBE_WINDOW);
   view.heartbeat = (view.heartbeat || []).concat([Boolean(result.success)]).slice(-PROBE_WINDOW);
@@ -1740,7 +1814,7 @@ function setRoute(route, hash) {
 async function loadRouteData(route) {
   try {
     if (route === 'channels') {
-      await loadChannels(true);
+      await Promise.all([loadChannels(true), loadChannelTypes().catch(() => []), loadReport()]);
       renderChannels();
     } else if (route === 'incidents') {
       await loadIncidents();
@@ -1752,7 +1826,7 @@ async function loadRouteData(route) {
       // Both of these decide whether a panel exists at all, so they have to be
       // there before the panel is drawn rather than filled in afterwards.
       const jobs = [loadUsers(), loadExampleData(), loadSites(), loadGroups(), loadTags(), loadWindows()];
-      if (can('admin')) jobs.push(loadMetricsToken(), loadStatusPage(), loadReadKeys());
+      if (can('admin')) jobs.push(loadMetricsToken(), loadStatusPage(), loadReadKeys(), loadBackups(), loadInvites());
       await Promise.all(jobs);
       await renderSettings();
       if (state.settingsPanel) {
@@ -2211,8 +2285,13 @@ function cardStats(sensor) {
       <span title="${esc(t('summary.uptime'))}">${esc(t('summary.dayShort'))} <b>${esc(C.fmtPct(sensor.uptime_24h))}</b></span>
       <span>${esc(t('summary.weekShort'))} <b>${esc(C.fmtPct(sensor.uptime_7d))}</b></span>
       <span>${esc(t('summary.monthShort'))} <b>${esc(C.fmtPct(sensor.uptime_30d))}</b></span>
-      <span class="muted">${esc(t('detail.averageShort'))} ${esc(C.fmtLatency(sensor.avg_latency_ms))}</span>
+      ${isUPS(sensor) ? '' : `<span class="muted">${esc(t('detail.averageShort'))} ${esc(C.fmtLatency(sensor.avg_latency_ms))}</span>`}
     </div>`;
+}
+
+/** isUPS: a NUT sensor that has reported its numbers at least once. */
+function isUPS(sensor) {
+  return sensor?.type === 'nut' && sensor.metrics && Number.isFinite(sensor.metrics.charge);
 }
 
 /**
@@ -2236,8 +2315,13 @@ function renderCard(sensor) {
         ${acked ? `<span class="pill st-acked" title="${esc(t('ack.badge'))}">🔕 ${esc(t('ack.short'))}</span>` : ''}
       </header>
       <p class="card-target" title="${esc(sensor.target)}">${esc(sensor.target)}</p>
-      ${sensor.message ? `<p class="card-message">${esc(sensor.message)}</p>` : ''}
-      <div class="card-spark">${C.sparkline(sensor.sparkline || [], { width: 240, height: 34 })}</div>
+      ${sensor.message && !sensor.backup_jobs?.length && !(isUPS(sensor) && sensor.status === 'up')
+        ? `<p class="card-message">${esc(sensor.message)}</p>` : ''}
+      ${sensor.backup_jobs?.length
+        ? C.jobStrips(sensor.backup_jobs)
+        : isUPS(sensor)
+          ? C.upsGauges(sensor.metrics)
+          : `<div class="card-spark">${C.sparkline(sensor.sparkline || [], { width: 240, height: 34 })}</div>`}
       <footer class="card-foot">
         ${cardStats(sensor)}
         <span class="card-meta muted">${esc(C.fmtAgo(sensor.last_sensor))}</span>
@@ -2431,13 +2515,20 @@ async function loadDetailBody(id) {
   const body = $('#detail-body');
   const range = state.range;
   try {
-    const [series, uptime, results] = await Promise.all([
+    const sensor = state.sensors.find((c) => c.id === id);
+    const nut = sensor?.type === 'nut';
+    const [series, uptime, results, backups, ups, metrics] = await Promise.all([
       api(`/api/sensors/${id}/series?range=${range}`),
       api(`/api/sensors/${id}/uptime?range=${range}`),
       api(`/api/sensors/${id}/results?limit=40`),
+      sensor?.type === 'duplicati' ? api(`/api/sensors/${id}/duplicati?runs=60`) : null,
+      // The live read can fail while the stored history is fine; the window
+      // shows what it has rather than nothing.
+      nut ? api(`/api/sensors/${id}/ups`).catch((err) => ({ error: err.message })) : null,
+      nut ? api(`/api/sensors/${id}/metrics?range=${range}`) : null,
     ]);
     if (state.detail !== id) return;
-    body.innerHTML = detailMarkup(id, series, uptime, results);
+    body.innerHTML = detailMarkup(id, series, uptime, results, backups, nut ? { live: ups, points: metrics?.points || [], range } : null);
     // Everything that had accumulated is on screen now.
     detailProbes = 0;
     hideDetailNotice();
@@ -2507,7 +2598,7 @@ function hideDetailNotice() {
   if (notice) notice.hidden = true;
 }
 
-function detailMarkup(id, series, uptime, results) {
+function detailMarkup(id, series, uptime, results, backups, ups) {
   const sensor = state.sensors.find((c) => c.id === id) || {};
   const stats = uptime.uptime || {};
   const summary = uptime.incidents || {};
@@ -2561,14 +2652,17 @@ function detailMarkup(id, series, uptime, results) {
     <p class="muted detail-sub">${esc(sensor.type)} · ${esc(sensor.target)}${sensor.group ? ` · ${esc(sensor.group)}` : ''}</p>
     ${tagLine}
     ${relationships}
+    ${ups ? upsMarkup(sensor, ups, width) : ''}
+    ${ups ? `<h3 class="section-title">${esc(t('ups.availability'))}</h3>` : ''}
     <div class="detail-stats">
       <div class="stat"><span class="stat-label">${esc(t('detail.uptime'))}</span><span class="stat-value">${esc(C.fmtPct(stats.percent))}</span></div>
-      <div class="stat"><span class="stat-label">${esc(t('detail.avg'))}</span><span class="stat-value">${esc(C.fmtLatency(stats.latency_ms))}</span></div>
+      ${ups ? '' : `<div class="stat"><span class="stat-label">${esc(t('detail.avg'))}</span><span class="stat-value">${esc(C.fmtLatency(stats.latency_ms))}</span></div>`}
       <div class="stat"><span class="stat-label">${esc(t('detail.incidents'))}</span><span class="stat-value">${summary.count ?? 0}</span></div>
       <div class="stat"><span class="stat-label">${esc(t('detail.downtime'))}</span><span class="stat-value">${esc(C.fmtDuration(summary.down_ms))}</span></div>
     </div>
-    <h3 class="section-title">${esc(t('field.latency'))}</h3>
-    ${C.latencyChart(series.points || [], { width, height: 190, emptyText: t('sensor.none') })}
+    ${backups ? duplicatiMarkup(backups, width) : ''}
+    ${ups ? '' : `<h3 class="section-title">${esc(t('field.latency'))}</h3>
+    ${C.latencyChart(series.points || [], { width, height: 190, emptyText: t('sensor.none') })}`}
     <h3 class="section-title">${esc(t('sensor.history'))}</h3>
     ${C.uptimeStrip(series.points || [], { width, height: 32 })}
     <h3 class="section-title">${esc(t('sensor.recent'))}</h3>
@@ -2580,6 +2674,261 @@ function detailMarkup(id, series, uptime, results) {
 
 function body() {
   return $('#detail-body');
+}
+
+// ---------------------------------------------------------------------------
+// UPS overview, in a NUT sensor's detail window
+// ---------------------------------------------------------------------------
+
+// NUT's status flags, in the order they matter. Anything not listed is shown as is.
+const UPS_FLAGS = ['FSD', 'OB', 'LB', 'RB', 'OVER', 'OFF', 'BYPASS', 'ALARM', 'CAL', 'TRIM', 'BOOST', 'DISCHRG', 'CHRG', 'OL'];
+const UPS_FLAG_CLASS = {
+  FSD: 'st-down', OB: 'st-warn', LB: 'st-down', RB: 'st-warn', OVER: 'st-down', OFF: 'st-down',
+  BYPASS: 'st-warn', ALARM: 'st-warn', CAL: 'st-muted', TRIM: 'st-muted', BOOST: 'st-muted',
+  DISCHRG: 'st-warn', CHRG: 'st-muted', OL: 'st-up',
+};
+const RANGE_MS = { '1h': 3_600_000, '24h': 86_400_000, '7d': 7 * 86_400_000, '30d': 30 * 86_400_000, '90d': 90 * 86_400_000 };
+
+function upsNum(v) {
+  const n = Number.parseFloat(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** "235.6" → "235.6 V", nothing when the UPS does not report it. */
+function upsUnit(v, unit, digits) {
+  const n = upsNum(v);
+  if (n === null) return '';
+  const shown = digits === undefined ? String(n) : n.toLocaleString(locale(), { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  return `${shown} ${unit}`;
+}
+
+/** A NUT date ("2026-12-08" or "12/08/26") in the interface language, or as given. */
+function upsDate(v) {
+  if (!v) return '';
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00`) : null;
+  return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(locale(), { day: '2-digit', month: 'short', year: 'numeric' }) : v;
+}
+
+function upsFacts(list) {
+  const rows = list.filter(([, v]) => v);
+  if (!rows.length) return '';
+  return `<dl class="ups-facts">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+}
+
+function upsMarkup(sensor, ups, width) {
+  const live = ups.live || {};
+  const v = live.vars || {};
+  // When the live read failed, the last stored probe still knows the numbers.
+  const m = sensor.metrics || {};
+  const num = (nutKey, metricKey) => upsNum(v[nutKey]) ?? (Number.isFinite(m[metricKey]) ? m[metricKey] : null);
+  const charge = num('battery.charge', 'charge');
+  const runtime = num('battery.runtime', 'runtime');
+  const load = num('ups.load', 'load');
+  const watts = num('ups.realpower', 'realpower');
+  const wattsMax = upsNum(v['ups.realpower.nominal']);
+  const flags = String(v['ups.status'] || '').toUpperCase().split(/\s+/).filter(Boolean)
+    .sort((a, b) => (UPS_FLAGS.indexOf(a) + 1 || 99) - (UPS_FLAGS.indexOf(b) + 1 || 99));
+  const pills = flags.map((f) => `<span class="pill ${UPS_FLAG_CLASS[f] || 'st-muted'}">${esc(t(`ups.flag.${f}`) === `ups.flag.${f}` ? f : t(`ups.flag.${f}`))}</span>`).join('');
+
+  const hero = `
+    <div class="ups-hero">
+      <div class="stat ups-state"><span class="stat-label">${esc(t('ups.state'))}</span>
+        <span class="ups-pills">${pills || `<span class="pill st-muted">${esc(m.on_battery > 0 ? t('ups.flag.OB') : t('ups.unknown'))}</span>`}</span></div>
+      <div class="stat"><span class="stat-label">${esc(t('ups.charge'))}</span>
+        <span class="stat-value">${charge === null ? '—' : `${Math.round(charge)}%`}</span>
+        ${charge === null ? '' : C.levelBar(charge, C.levelClass('charge', charge))}</div>
+      <div class="stat"><span class="stat-label">${esc(t('ups.runtime'))}</span>
+        <span class="stat-value">${esc(runtime === null ? '—' : C.fmtRuntime(runtime))}</span></div>
+      <div class="stat"><span class="stat-label">${esc(t('ups.load'))}</span>
+        <span class="stat-value">${load === null ? '—' : `${Math.round(load)}%`}</span>
+        ${load === null ? '' : C.levelBar(load, C.levelClass('load', load))}
+        ${watts === null ? '' : `<span class="muted small">${esc(wattsMax ? t('ups.wattsOf', { w: Math.round(watts), max: Math.round(wattsMax) }) : `${Math.round(watts)} W`)}</span>`}</div>
+    </div>`;
+
+  const power = upsFacts([
+    [t('ups.input'), [upsUnit(v['input.voltage'], 'V', 1), upsUnit(v['input.frequency'], 'Hz', 1)].filter(Boolean).join(' · ')],
+    [t('ups.output'), [upsUnit(v['output.voltage'], 'V', 1), upsUnit(v['output.current'], 'A', 2), upsUnit(v['output.frequency'], 'Hz', 1)].filter(Boolean).join(' · ')],
+    [t('ups.power'), [upsUnit(v['ups.realpower'], 'W', 0), upsUnit(v['ups.power'], 'VA', 0),
+      v['output.powerfactor'] ? `cos φ ${v['output.powerfactor']}` : ''].filter(Boolean).join(' · ')],
+    [t('ups.batteryVoltage'), [upsUnit(v['battery.voltage'], 'V', 1),
+      v['battery.voltage.nominal'] ? t('ups.nominal', { v: upsUnit(v['battery.voltage.nominal'], 'V', 0) }) : ''].filter(Boolean).join(' · ')],
+    [t('ups.temperature'), upsUnit(v['ups.temperature'] ?? v['battery.temperature'], '°C', 1)],
+    [t('ups.transfer'), v['input.transfer.low'] && v['input.transfer.high']
+      ? t('ups.transferRange', { low: upsUnit(v['input.transfer.low'], 'V', 0), high: upsUnit(v['input.transfer.high'], 'V', 0) }) : ''],
+    [t('ups.inputNominal'), upsUnit(v['input.voltage.nominal'], 'V', 0)],
+  ]);
+
+  const interval = upsNum(v['ups.test.interval']);
+  const testKey = `ups.test.${String(v['ups.test.result'] || '').toLowerCase().replace(/[^a-z]+/g, '_')}`;
+  const testResult = v['ups.test.result'] && t(testKey) !== testKey ? t(testKey) : v['ups.test.result'];
+  const testLine = [testResult, upsDate(v['ups.test.date']),
+    interval ? t('ups.testEvery', { n: Math.round(interval / 86400) }) : ''].filter(Boolean).join(' · ');
+  const device = upsFacts([
+    [t('ups.mfr'), v['device.mfr'] || v['ups.mfr']],
+    [t('ups.model'), v['device.model'] || v['ups.model']],
+    [t('ups.type'), v['device.type'] === 'ups' ? v['ups.type'] : (v['ups.type'] || v['device.type'])],
+    [t('ups.serial'), v['device.serial'] || v['ups.serial']],
+    [t('ups.firmware'), v['ups.firmware']],
+    [t('ups.nominalPower'), [upsUnit(v['ups.power.nominal'], 'VA', 0), upsUnit(v['ups.realpower.nominal'], 'W', 0)].filter(Boolean).join(' · ')],
+    [t('ups.selfTest'), testLine],
+    [t('ups.batteryDate'), upsDate(v['battery.date'] || v['battery.mfr.date'])],
+    [t('ups.batteryLow'), v['battery.charge.low'] ? `${v['battery.charge.low']}%` : ''],
+    [t('ups.beeper'), v['ups.beeper.status']],
+    [t('ups.name'), live.ups],
+    [t('ups.driver'), [v['driver.name'], v['driver.version']].filter(Boolean).join(' ')],
+  ]);
+
+  const liveError = live.error
+    ? `<p class="banner warn">${esc(t('ups.liveError', { error: live.error }))}</p>` : '';
+
+  // History: the probes store the numbers, so the charts reach back as far as
+  // raw results are kept.
+  const to = new Date();
+  const from = new Date(to.getTime() - (RANGE_MS[ups.range] || RANGE_MS['24h']));
+  const pts = ups.points || [];
+  const opts = { width, height: 150, from, to, emptyText: t('ups.noHistory'), shade: 'on_battery', shadeLabel: t('ups.flag.OB') };
+  const pct = (n) => `${Math.round(n)}%`;
+  const charts = [
+    [t('ups.chartLevels'), C.metricChart(pts, [
+      { key: 'charge', label: t('ups.charge'), cls: 'm-1' },
+      { key: 'load', label: t('ups.load'), cls: 'm-2' },
+    ], { ...opts, min: 0, max: 100, fmt: pct })],
+    [t('ups.runtime'), C.metricChart(pts, [{ key: 'runtime', label: t('ups.runtime'), cls: 'm-1' }],
+      { ...opts, min: 0, fmt: (s) => C.fmtRuntime(s) })],
+    [t('ups.power'), C.metricChart(pts, [{ key: 'realpower', label: t('ups.power'), cls: 'm-3' }],
+      { ...opts, min: 0, fmt: (w) => `${Math.round(w)} W` })],
+    [t('ups.voltage'), C.metricChart(pts, [
+      { key: 'input_v', label: t('ups.input'), cls: 'm-1' },
+      { key: 'output_v', label: t('ups.output'), cls: 'm-4' },
+    ], { ...opts, fmt: (n) => `${Math.round(n)} V` })],
+  ].filter(([, markup]) => !markup.includes('chart-empty'));
+  const noHistory = pts.length ? '' : `<p class="muted small">${esc(t('ups.noHistory'))}</p>`;
+  const rawNote = (RANGE_MS[ups.range] || 0) > 7 * 86_400_000
+    ? `<p class="muted small">${esc(t('ups.historyNote'))}</p>` : '';
+
+  const all = Object.keys(v).sort();
+  const allVars = all.length ? `
+    <details class="ups-all"><summary>${esc(t('ups.allValues', { n: all.length }))}</summary>
+      <div class="table-wrap"><table class="results-table"><tbody>${all.map((k) =>
+        `<tr><td class="muted">${esc(k)}</td><td>${esc(v[k])}</td></tr>`).join('')}</tbody></table></div>
+    </details>` : '';
+
+  return `
+    ${liveError}
+    ${hero}
+    <div class="ups-panels">
+      ${power ? `<section class="ups-panel"><h4>${esc(t('ups.powerTitle'))}</h4>${power}</section>` : ''}
+      ${device ? `<section class="ups-panel"><h4>${esc(t('ups.deviceTitle'))}</h4>${device}</section>` : ''}
+    </div>
+    ${charts.map(([title, markup]) => `<h3 class="section-title">${esc(title)}</h3><div class="ups-chart">${markup}</div>`).join('')}
+    ${noHistory}
+    ${rawNote}
+    ${allVars}`;
+}
+
+// ---------------------------------------------------------------------------
+// Duplicati backup jobs, in a Duplicati sensor's detail window
+// ---------------------------------------------------------------------------
+
+// Worst first, so the job somebody opened the window for is on top.
+const DUP_ORDER = ['failed', 'never', 'overdue', 'warning', 'ok', 'manual'];
+const DUP_PILL = { failed: 'st-down', never: 'st-down', overdue: 'st-down', warning: 'st-warn', ok: 'st-up', manual: 'st-muted' };
+const DUP_RUN_CLASS = { Success: 'u-ok', Warning: 'u-warn', Error: 'u-crit', Fatal: 'u-crit' };
+
+/** "1D" → "daily", "12h" → "every 12 hours"; Duplicati's own text otherwise. */
+function dupRepeat(raw) {
+  const m = /^(\d+)([smhDWMY])$/.exec(String(raw || '').trim());
+  if (!m) return raw || t('dup.manual');
+  const n = Number(m[1]);
+  return n === 1 ? t(`dup.repeat1.${m[2]}`) : t(`dup.repeatN.${m[2]}`, { n });
+}
+
+const dupNum = (n) => Number(n || 0).toLocaleString(locale());
+
+function dupRunTitle(r) {
+  const parts = [C.fmtDateTime(r.finished), t(`dup.result.${r.result}`), C.fmtDuration(r.duration_sec * 1000)];
+  if (r.uploaded_size) parts.push(`↑ ${C.fmtBytes(r.uploaded_size)}`);
+  if (r.warnings) parts.push(t('dup.warnings', { n: r.warnings }));
+  if (r.errors) parts.push(t('dup.errors', { n: r.errors }));
+  return parts.join(' · ');
+}
+
+/** A run's errors and warnings, each with its level in front. */
+function dupMessages(list) {
+  return `<ul class="dup-msgs">${list.map((m) => `
+    <li><span class="lvl lvl-${esc(m.level)}">${esc(t(m.level === 'error' ? 'dup.result.Error' : 'dup.result.Warning'))}</span>
+      <span>${esc(m.text)}</span></li>`).join('')}</ul>`;
+}
+
+function duplicatiMarkup(data, width) {
+  const jobs = [...(data.jobs || [])].sort((a, b) => DUP_ORDER.indexOf(a.state) - DUP_ORDER.indexOf(b.state));
+  if (!jobs.length) {
+    return `<h3 class="section-title">${esc(t('dup.jobs'))}</h3><p class="muted">${esc(t('dup.none'))}</p>`;
+  }
+  const inner = Math.max(240, width - 70);
+  const half = inner >= 560 ? Math.floor((inner - 20) / 2) : inner;
+  const cards = jobs.map((j) => {
+    const runs = (data.runs?.[j.job_id] || []).slice().reverse(); // oldest first
+    const fact = (label, value, sub = '', title = '') => `
+      <div class="dup-fact"${title ? ` title="${esc(title)}"` : ''}><span class="stat-label">${esc(label)}</span>
+        <span class="dup-fact-value">${esc(value)}</span>${sub ? `<span class="muted small">${esc(sub)}</span>` : ''}</div>`;
+    const limit = j.max_age_hours ? t('dup.limit', { h: dupNum(j.max_age_hours) }) : '';
+    const facts = [
+      fact(t('dup.last'), j.last_finished ? C.fmtAgo(j.last_finished) : '—', j.last_finished ? C.fmtDateTime(j.last_finished) : ''),
+      fact(t('dup.duration'), j.duration_sec ? C.fmtDuration(j.duration_sec * 1000) : '—'),
+      fact(t('dup.files'), j.source_files ? dupNum(j.source_files) : '—'),
+      fact(t('dup.source'), j.source_size ? C.fmtBytes(j.source_size) : '—'),
+      fact(t('dup.stored'), j.stored_size ? C.fmtBytes(j.stored_size) : '—'),
+      fact(t('dup.versions'), j.versions ? dupNum(j.versions) : '—'),
+    ].join('');
+    const schedule = [dupRepeat(j.schedule), j.next_run ? t('dup.next', { time: C.fmtDateTime(j.next_run) }) : '', limit]
+      .filter(Boolean).join(' · ');
+    const problem = j.problem
+      ? `<div class="banner ${j.state === 'warning' ? 'warn' : 'crit'}">${esc(j.problem)}</div>`
+      : '';
+    const latest = runs[runs.length - 1];
+    const messages = latest?.messages?.length ? `
+      <div class="dup-last"><span class="stat-label">${esc(t('dup.lastRunMessages', { time: C.fmtDateTime(latest.finished) }))}</span>
+        ${dupMessages(latest.messages)}</div>` : '';
+    const charts = runs.length ? `
+      <div class="dup-charts">
+        <figure><figcaption class="stat-label">${esc(t('dup.runs'))}</figcaption>
+          ${C.runBars(runs.map((r) => ({ v: 1, cls: DUP_RUN_CLASS[r.result] || 'u-ok', title: dupRunTitle(r) })), { width: inner, height: 28, fmt: () => '' })}</figure>
+        <figure><figcaption class="stat-label">${esc(t('dup.storedChart'))}</figcaption>
+          ${C.runBars(runs.map((r) => ({ v: r.stored_size, cls: 'dup-size', title: `${C.fmtDateTime(r.finished)} · ${C.fmtBytes(r.stored_size)} · ${t('dup.versions')} ${dupNum(r.versions)}` })), { width: half, height: 70, fmt: C.fmtBytes, fit: true })}</figure>
+        <figure><figcaption class="stat-label">${esc(t('dup.duration'))}</figcaption>
+          ${C.runBars(runs.map((r) => ({ v: r.duration_sec, cls: 'dup-time', title: `${C.fmtDateTime(r.finished)} · ${C.fmtDuration(r.duration_sec * 1000)}` })), { width: half, height: 70, fmt: (s) => C.fmtDuration(s * 1000) })}</figure>
+      </div>` : `<p class="muted small">${esc(t('dup.noRuns'))}</p>`;
+    const table = runs.length ? `
+      <details class="dup-runs"><summary>${esc(t('dup.allRuns', { n: runs.length }))}</summary>
+        <div class="table-wrap"><table class="results-table">
+          <thead><tr><th>${esc(t('dup.col.finished'))}</th><th>${esc(t('dup.col.result'))}</th><th class="num">${esc(t('dup.duration'))}</th>
+            <th class="num">${esc(t('dup.col.examined'))}</th><th class="num">${esc(t('dup.col.changes'))}</th>
+            <th class="num">${esc(t('dup.col.uploaded'))}</th><th class="num">${esc(t('dup.stored'))}</th></tr></thead>
+          <tbody>${runs.slice().reverse().map((r) => `
+            <tr class="${r.result === 'Error' || r.result === 'Fatal' ? 'row-crit' : ''}">
+              <td class="muted">${esc(C.fmtDateTime(r.finished))}</td>
+              <td>${esc(t(`dup.result.${r.result}`))}${r.warnings ? ` <span class="muted small">(${esc(t('dup.warnings', { n: r.warnings }))})</span>` : ''}</td>
+              <td class="num">${esc(C.fmtDuration(r.duration_sec * 1000))}</td>
+              <td class="num">${esc(dupNum(r.examined_files))}</td>
+              <td class="num">+${esc(dupNum(r.added_files))} ~${esc(dupNum(r.modified_files))} −${esc(dupNum(r.deleted_files))}</td>
+              <td class="num">${esc(C.fmtBytes(r.uploaded_size))}</td>
+              <td class="num">${esc(C.fmtBytes(r.stored_size))}</td>
+            </tr>${r.messages?.length ? `<tr class="dup-msg-row"><td colspan="7">${dupMessages(r.messages)}</td></tr>` : ''}`).join('')}</tbody>
+        </table></div>
+      </details>` : '';
+    return `
+      <section class="dup-job">
+        <header class="dup-head"><div><h4>${esc(j.name)}</h4><p class="muted small">${esc(schedule)}</p></div>
+          <span class="pill ${DUP_PILL[j.state] || 'st-muted'}"><i class="dot"></i>${esc(t(`dup.state.${j.state}`))}</span></header>
+        ${problem}
+        <div class="dup-facts">${facts}</div>
+        ${messages}
+        ${charts}
+        ${table}
+      </section>`;
+  }).join('');
+  return `<h3 class="section-title">${esc(t('dup.jobs'))}</h3><div class="dup-jobs">${cards}</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -3147,6 +3496,74 @@ const SENSOR_TYPES = [
     targetLabelKey: 'type.hop.target',
     placeholder: '1.1.1.1',
     fields: [{ key: 'ttl', type: 'number', placeholder: '1' }],
+  },
+  {
+    // Asks a Duplicati server when each backup job last finished.
+    value: 'duplicati',
+    group: 'infra',
+    icon: 'builtin:server',
+    labelKey: 'type.duplicati',
+    targetLabelKey: 'type.duplicati.target',
+    placeholder: 'http://nas:8200',
+    fields: [
+      { key: 'password', type: 'password' },
+      { key: 'preauth_token', type: 'password' },
+      { key: 'job', type: 'text', placeholder: 'Photos' },
+      { key: 'max_age', type: 'number', placeholder: 'auto' },
+      { key: 'server_errors', type: 'bool' },
+      { key: 'insecure_skip_verify', type: 'bool' },
+    ],
+  },
+  {
+    // Reports containers whose image has a newer build under the same tag.
+    value: 'docker_updates',
+    group: 'infra',
+    icon: 'builtin:container',
+    labelKey: 'type.docker_updates',
+    targetLabelKey: 'type.docker_updates.target',
+    placeholder: '*',
+    // Registries limit how often they may be asked; every six hours is plenty
+    // for news that waits until the next maintenance evening anyway.
+    interval: 21600,
+    timeout: 120,
+    fields: [
+      { key: 'ignore', type: 'text', placeholder: 'probeglass, db' },
+      { key: 'alert', type: 'bool' },
+      { key: 'socket', type: 'text', placeholder: '/var/run/docker.sock' },
+    ],
+  },
+  {
+    // Asks a Network UPS Tools server (upsd) how a UPS is doing.
+    value: 'nut',
+    group: 'infra',
+    icon: 'builtin:battery',
+    labelKey: 'type.nut',
+    targetLabelKey: 'type.nut.target',
+    placeholder: 'ups@nas:3493',
+    fields: [
+      { key: 'ups', type: 'text', placeholder: 'ups' },
+      { key: 'min_charge', type: 'number', placeholder: '0' },
+      { key: 'min_runtime', type: 'number', placeholder: '0' },
+      { key: 'ignore_on_battery', type: 'bool' },
+      { key: 'nut_user', type: 'text' },
+      { key: 'nut_password', type: 'password' },
+    ],
+  },
+  {
+    // Not a probe: the sensor judges what the device sent to the syslog receiver.
+    value: 'syslog',
+    group: 'infra',
+    icon: 'builtin:server',
+    labelKey: 'type.syslog',
+    targetLabelKey: 'type.syslog.target',
+    placeholder: '192.168.1.1',
+    fields: [
+      { key: 'severity', type: 'select', options: ['emerg', 'alert', 'crit', 'err', 'warning', 'notice', 'none'] },
+      { key: 'match', type: 'text', placeholder: 'link down|failed' },
+      { key: 'recover', type: 'text', placeholder: 'link up' },
+      { key: 'hold', type: 'number', placeholder: '15' },
+      { key: 'silence', type: 'number', placeholder: '0' },
+    ],
   },
   {
     value: 'dns',
@@ -5184,9 +5601,9 @@ function sensorFormMarkup(sensor) {
 
     <div class="grid-3">
       <label class="field"><span>${withHelp(t('sensor.interval'), 'help.sensor.interval')}</span>
-        <input name="interval" type="number" min="5" max="86400" value="${sensor?.interval || 60}"></label>
+        <input name="interval" type="number" min="5" max="86400" value="${sensor?.interval || def.interval || 60}"></label>
       <label class="field"><span>${withHelp(t('sensor.timeout'), 'help.sensor.timeout')}</span>
-        <input name="timeout" type="number" min="1" max="600" value="${sensor?.timeout || 10}"></label>
+        <input name="timeout" type="number" min="1" max="600" value="${sensor?.timeout || def.timeout || 10}"></label>
       <label class="field adv-hide"><span>${withHelp(t('sensor.retries'), 'help.sensor.retries')}</span>
         <input name="retries" type="number" min="1" max="10" value="${sensor?.retries || 1}"></label>
     </div>
@@ -5506,7 +5923,7 @@ document.addEventListener('click', (event) => {
   // it must not be confused with the acknowledgement that ends the dialog.
   if (event.target.closest('[data-action="copy-codes"]')) {
     const codes = $$('#modal-body .recovery-codes code').map((el) => el.textContent).join('\n');
-    copyText(codes).then(() => toast(t('settings.copied')));
+    copyText(codes).then((ok) => ok && toast(t('settings.copied')));
   }
 });
 // Acknowledging straight from the sensor's dialog. Delegated once, on the
@@ -5683,7 +6100,7 @@ function renderChannels() {
         <h3 class="card-name">${esc(c.name)}</h3>
         ${c.managed ? `<span class="pill st-paused"><i class="dot"></i>${esc(t('sensor.managed'))}</span>` : ''}
       </header>
-      <p class="card-target">${esc(c.type)}</p>
+      <p class="card-target">${esc(state.channelTypes.find((x) => x.type === c.type)?.label || c.type)}</p>
       <p class="muted">${c.sensor_count ? esc(t('channels.usedBy', { n: c.sensor_count })) : esc(t('channels.unused'))}</p>
       ${c.last_error ? `<p class="form-error">${esc(t('channels.error'))}: ${esc(c.last_error)}</p>` : ''}
       <div class="card-actions">
@@ -5691,7 +6108,137 @@ function renderChannels() {
         <button class="btn" data-action="edit" data-id="${c.id}"${c.managed ? ' disabled' : ''}>${esc(t('sensor.edit'))}</button>
       </div>
     </article>`).join('');
+  renderReport();
 }
+
+// ---------------------------------------------------------------------------
+// weekly report
+// ---------------------------------------------------------------------------
+
+/** loadReport reads the weekly report's schedule; only administrators see it. */
+async function loadReport() {
+  if (!can('admin')) {
+    state.report = null;
+    return;
+  }
+  try {
+    state.report = await api('/api/report');
+  } catch {
+    state.report = null;
+  }
+}
+
+/**
+ * renderReport is the weekly report block under the channel cards.
+ *
+ * It sits with the channels rather than in Settings because the question it
+ * answers is "who is told what", and the channels it sends through are the
+ * cards right above it.
+ */
+function renderReport() {
+  const host = $('#report-panel');
+  if (!host) return;
+  const r = state.report;
+  if (!r) {
+    host.innerHTML = '';
+    return;
+  }
+  const c = r.config;
+  const st = r.status || {};
+  const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === c.hour ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('');
+  const days = [1, 2, 3, 4, 5, 6, 0].map((d) => `<option value="${d}"${d === c.weekday ? ' selected' : ''}>${esc(new Date(2026, 10, 1 + d).toLocaleDateString(locale(), { weekday: 'long' }))}</option>`).join('');
+  const chosen = new Set(c.channel_ids || []);
+  const chans = state.channels.length
+    ? state.channels.map((ch) => `
+          <label class="field check"><input type="checkbox" name="channel" value="${ch.id}"${chosen.has(ch.id) ? ' checked' : ''}>
+            <span>${esc(ch.name)}</span></label>`).join('')
+    : `<p class="muted small">${esc(t('report.noChannels'))}</p>`;
+  let line = t('report.off');
+  if (c.enabled && st.next) line = t('report.next', { when: new Date(st.next).toLocaleString(locale()) });
+  let last = '';
+  if (st.last_at) {
+    const when = new Date(st.last_at).toLocaleString(locale());
+    last = st.last_error
+      ? `<p class="form-error" role="alert">${esc(t('report.lastFailed', { when, error: st.last_error }))}</p>`
+      : `<p class="muted small">${esc(t('report.lastOk', { when }))}</p>`;
+  }
+  host.innerHTML = `
+    <section class="panel report-panel">
+      <div class="panel-head">
+        <h2>${esc(t('report.title'))}</h2>
+        <p class="panel-hint">${esc(t('report.hint'))}</p>
+      </div>
+      <form id="report-form">
+        <label class="field check"><input type="checkbox" name="enabled"${c.enabled ? ' checked' : ''}><span>${esc(t('report.enabled'))}</span></label>
+        <div class="grid-2">
+          <label class="field"><span>${esc(t('report.weekday'))}</span><select name="weekday">${days}</select></label>
+          <label class="field"><span>${esc(t('report.hour'))}</span><select name="hour">${hours}</select></label>
+        </div>
+        <fieldset class="report-channels"><legend>${esc(t('report.channels'))}</legend>${chans}</fieldset>
+        <p class="muted small">${esc(line)}</p>
+        ${last}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">${esc(t('report.save'))}</button>
+          <button class="btn" type="button" data-report="preview">${esc(t('report.preview'))}</button>
+          <button class="btn" type="button" data-report="send">${esc(t('report.sendNow'))}</button>
+        </div>
+        <pre class="report-preview" hidden></pre>
+      </form>
+    </section>`;
+}
+
+function reportFormBody(form) {
+  const f = form.elements;
+  return {
+    enabled: f.enabled.checked,
+    weekday: Number(f.weekday.value),
+    hour: Number(f.hour.value),
+    channel_ids: [...form.querySelectorAll('input[name="channel"]:checked')].map((i) => Number(i.value)),
+  };
+}
+
+$('#report-panel').addEventListener('submit', async (event) => {
+  if (event.target.id !== 'report-form') return;
+  event.preventDefault();
+  try {
+    state.report = await api('/api/report', { method: 'PUT', body: reportFormBody(event.target) });
+    renderReport();
+    toast(t('report.saved'));
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+});
+
+$('#report-panel').addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-report]');
+  if (!button) return;
+  const form = button.closest('form');
+  if (button.dataset.report === 'preview') {
+    const pre = form.querySelector('.report-preview');
+    try {
+      const r = await api('/api/report/preview');
+      pre.textContent = `${r.title}\n\n${r.body}`;
+      pre.hidden = false;
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+    return;
+  }
+  const ids = reportFormBody(form).channel_ids;
+  if (!ids.length) {
+    toast(t('report.pickChannel'), 'error');
+    return;
+  }
+  button.disabled = true;
+  try {
+    await api('/api/report/send', { method: 'POST', body: { channel_ids: ids } });
+    toast(t('report.sent'));
+  } catch (err) {
+    toast(err.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
 
 $('#channel-list').addEventListener('click', async (event) => {
   // The status page's sections are edited in place: their controls carry the
@@ -5908,6 +6455,9 @@ function backupPanel() {
         <button class="btn" data-action="backup-file">${esc(t('backup.restore'))}</button>
       </div>
 
+      ${backupScheduleBlock()}
+      ${backupHistoryBlock()}
+
       <h3 class="section-title">${esc(t('configExport.title'))}</h3>
       <p class="muted small">${esc(t('configExport.hint'))}</p>
       <div class="form-actions">
@@ -5923,6 +6473,155 @@ function backupPanel() {
       <p class="muted small">${esc(t('backup.epochWarning'))}</p>
       <p class="form-error" id="backup-error"></p>
     </section>`;
+}
+
+/** loadBackups reads the schedule and the files in the backup history. */
+async function loadBackups() {
+  state.backups = await api('/api/backups');
+  return state.backups;
+}
+
+/**
+ * backupScheduleBlock is the form for the automatic backups.
+ *
+ * The files land in the data directory, which is also where an external backup
+ * tool is usually pointed, so the block says the directory out loud: that is the
+ * sentence somebody setting up Duplicati or restic needs.
+ */
+function backupScheduleBlock() {
+  const b = state.backups;
+  if (!b) return '';
+  const c = b.schedule;
+  const st = b.status || {};
+  const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}"${h === c.hour ? ' selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('');
+  const days = [1, 2, 3, 4, 5, 6, 0].map((d) => `<option value="${d}"${d === c.weekday ? ' selected' : ''}>${esc(new Date(2026, 10, 1 + d).toLocaleDateString(locale(), { weekday: 'long' }))}</option>`).join('');
+  let state_ = t('backupSchedule.off');
+  if (c.schedule !== 'off' && b.next) state_ = t('backupSchedule.next', { when: new Date(b.next).toLocaleString(locale()) });
+  let last = '';
+  if (st.last_at) {
+    const when = new Date(st.last_at).toLocaleString(locale());
+    last = st.last_error
+      ? `<p class="form-error" role="alert">${esc(t('backupSchedule.lastFailed', { when, error: st.last_error }))}</p>`
+      : `<p class="muted small">${esc(t('backupSchedule.lastOk', { when }))}</p>`;
+  }
+  return `
+      <h3 class="section-title">${esc(t('backupSchedule.title'))}</h3>
+      <p class="muted small">${esc(t('backupSchedule.hint', { dir: b.dir }))}</p>
+      <form id="backup-schedule-form">
+        <div class="grid-2">
+          <label class="field"><span>${esc(t('backupSchedule.when'))}</span>
+            <select name="schedule">
+              ${['off', 'daily', 'weekly'].map((v) => `<option value="${v}"${v === c.schedule ? ' selected' : ''}>${esc(t(`backupSchedule.${v}`))}</option>`).join('')}
+            </select></label>
+          <label class="field"><span>${esc(t('backupSchedule.hour'))}</span>
+            <select name="hour">${hours}</select></label>
+          <label class="field" data-weekly${c.schedule === 'weekly' ? '' : ' hidden'}><span>${esc(t('backupSchedule.weekday'))}</span>
+            <select name="weekday">${days}</select></label>
+          <label class="field"><span>${esc(t('backupSchedule.keep'))}</span>
+            <input name="keep" type="number" min="1" max="90" value="${c.keep}" required></label>
+          <label class="field"><span>${esc(t('backup.scope'))}</span>
+            <select name="scope">
+              <option value="config"${c.scope === 'config' ? ' selected' : ''}>${esc(t('backup.scope.config'))}</option>
+              <option value="history"${c.scope === 'history' ? ' selected' : ''}>${esc(t('backup.scope.history'))}</option>
+            </select></label>
+          <label class="field" data-history${c.scope === 'history' ? '' : ' hidden'}><span>${esc(t('backup.days'))}</span>
+            <select name="days">
+              ${[['7', 7], ['30', 30], ['90', 90], ['all', 0]].map(([k, v]) => `<option value="${v}"${v === c.days ? ' selected' : ''}>${esc(t(`backup.days.${k}`))}</option>`).join('')}
+            </select></label>
+        </div>
+        <p class="muted small">${esc(state_)}</p>
+        ${last}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">${esc(t('backupSchedule.save'))}</button>
+          <button class="btn" type="button" data-action="backup-now">${esc(t('backupSchedule.now'))}</button>
+        </div>
+      </form>`;
+}
+
+/** backupHistoryBlock lists the files in the backup directory, newest first. */
+function backupHistoryBlock() {
+  const b = state.backups;
+  if (!b) return '';
+  if (!b.files.length) {
+    return `
+      <h3 class="section-title">${esc(t('backupHistory.title'))}</h3>
+      <p class="muted small">${esc(t('backupHistory.none'))}</p>`;
+  }
+  const size = (n) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  const rows = b.files.map((f) => `
+        <tr>
+          <td>${esc(new Date(f.created).toLocaleString(locale()))}</td>
+          <td>${esc(t(f.auto ? 'backupHistory.auto' : 'backupHistory.manual'))}</td>
+          <td>${esc(t(`backup.scope.${f.scope}`))}</td>
+          <td class="muted small">${esc(size(f.size))}</td>
+          <td class="row-actions">
+            <button class="btn btn-small" data-action="backup-get" data-name="${esc(f.name)}">${esc(t('backupHistory.download'))}</button>
+            <button class="btn btn-small" data-action="backup-restore" data-name="${esc(f.name)}">${esc(t('backupHistory.restore'))}</button>
+            <button class="btn btn-small btn-danger" data-action="backup-delete" data-name="${esc(f.name)}">${esc(t('backupHistory.delete'))}</button>
+          </td>
+        </tr>`).join('');
+  return `
+      <h3 class="section-title">${esc(t('backupHistory.title'))}</h3>
+      <div class="table-wrap">
+        <table class="data-table backups-table">
+          <thead><tr>
+            <th>${esc(t('backupHistory.created'))}</th>
+            <th>${esc(t('backupHistory.kind'))}</th>
+            <th>${esc(t('backup.scope'))}</th>
+            <th>${esc(t('backupHistory.size'))}</th>
+            <th></th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+}
+
+async function onBackupScheduleSave(event) {
+  event.preventDefault();
+  const f = event.target.elements;
+  const body = {
+    schedule: f.schedule.value,
+    hour: Number(f.hour.value),
+    weekday: Number(f.weekday.value),
+    keep: Number(f.keep.value),
+    scope: f.scope.value,
+    days: Number(f.days.value),
+  };
+  try {
+    state.backups = await api('/api/backups/schedule', { method: 'PUT', body });
+    await renderSettings();
+    toast(t('backupSchedule.saved'));
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+/** syncBackupScheduleForm shows the weekday only for weekly, the window only for history. */
+function syncBackupScheduleForm(form) {
+  const f = form.elements;
+  form.querySelector('[data-weekly]').hidden = f.schedule.value !== 'weekly';
+  form.querySelector('[data-history]').hidden = f.scope.value !== 'history';
+}
+
+/** downloadHistoryBackup hands one file from the history to the browser. */
+async function downloadHistoryBackup(name) {
+  const res = await fetch(`/api/backups/${encodeURIComponent(name)}`, { credentials: 'same-origin' });
+  if (!res.ok) throw new Error(errorFrom(await res.text()) || t('common.error'));
+  const blob = await res.blob();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+async function restoreHistoryBackup(name) {
+  if (!window.confirm(t('backup.confirmRestore', { name }))) return;
+  if (!window.confirm(t('backup.confirmRestoreAgain'))) return;
+  const out = await api(`/api/backups/${encodeURIComponent(name)}/restore`, { method: 'POST' });
+  finishRestore(out);
 }
 
 function examplePanel() {
@@ -7013,6 +7712,98 @@ async function loadReadKeys() {
   return state.readKeys;
 }
 
+/** loadInvites reads the invitations, for an administrator only. */
+async function loadInvites() {
+  state.invites = await api('/api/invites') || [];
+  return state.invites;
+}
+
+/** inviteLink is the address the invited person opens. */
+function inviteLink(token) {
+  return `${location.origin}${location.pathname}#/invite/${token}`;
+}
+
+/**
+ * invitesBlock is the invitations' part of the Users panel.
+ *
+ * The link is shown once, right after it is made, like a read-only key: only its
+ * digest is kept. The list says what became of every link — still open, used by
+ * whom, or expired — so an administrator can tell which one to withdraw.
+ */
+function invitesBlock() {
+  const when = (iso) => esc(new Date(iso).toLocaleString(locale()));
+  const now = Date.now();
+  const fresh = state.newInvite;
+  const rows = state.invites.map((inv) => {
+    let status;
+    if (inv.used_at) status = t('invites.usedBy', { name: inv.used_by, when: new Date(inv.used_at).toLocaleString(locale()) });
+    else if (new Date(inv.expires_at).getTime() <= now) status = t('invites.expired');
+    else status = t('invites.openUntil', { when: new Date(inv.expires_at).toLocaleString(locale()) });
+    const open = !inv.used_at && new Date(inv.expires_at).getTime() > now;
+    return `
+      <tr>
+        <td>${inv.note ? `<strong>${esc(inv.note)}</strong>` : '<span class="muted">—</span>'}</td>
+        <td>${esc(t(`users.role.${inv.role}`))}</td>
+        <td class="muted small">${esc(status)}</td>
+        <td class="muted small">${when(inv.created_at)}</td>
+        <td class="row-actions">${open ? `<button class="btn btn-small btn-danger" data-action="invite-withdraw" data-id="${inv.id}">${esc(t('invites.withdraw'))}</button>` : ''}</td>
+      </tr>`;
+  }).join('');
+  return `
+      <h3 class="section-title">${esc(t('invites.title'))}</h3>
+      <p class="muted">${esc(t('invites.hint'))}</p>
+      ${fresh ? `
+      <div class="readkey-fresh" role="status">
+        <p><strong>${esc(t('invites.created'))}</strong> ${esc(t('invites.onlyOnce', { when: new Date(fresh.invite.expires_at).toLocaleString(locale()) }))}</p>
+        <div class="key-row">
+          <code id="invite-link">${esc(inviteLink(fresh.token))}</code>
+          <button class="btn btn-primary" data-action="invite-copy">${esc(t('settings.copy'))}</button>
+        </div>
+      </div>` : ''}
+      ${state.invites.length ? `
+      <div class="table-wrap">
+        <table class="data-table invites-table">
+          <thead><tr>
+            <th>${esc(t('invites.note'))}</th>
+            <th>${esc(t('users.role'))}</th>
+            <th>${esc(t('invites.status'))}</th>
+            <th>${esc(t('readKeys.createdAt'))}</th>
+            <th></th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>` : ''}
+      <form id="invite-form" class="invite-form">
+        <label class="field"><span>${esc(t('invites.note'))}</span>
+          <input name="note" type="text" maxlength="64" placeholder="${esc(t('invites.notePlaceholder'))}" autocomplete="off"></label>
+        <label class="field"><span>${esc(t('users.role'))}</span>
+          <select name="role">
+            ${['viewer', 'operator', 'admin'].map((r) => `<option value="${r}">${esc(t(`users.role.${r}`))}</option>`).join('')}
+          </select></label>
+        <label class="field"><span>${esc(t('invites.validFor'))}</span>
+          <select name="days">
+            ${[1, 7, 30].map((d) => `<option value="${d}"${d === 7 ? ' selected' : ''}>${esc(t('invites.days', { n: d }))}</option>`).join('')}
+          </select></label>
+        <button class="btn" type="submit">${esc(t('invites.create'))}</button>
+      </form>`;
+}
+
+async function onInviteCreate(event) {
+  event.preventDefault();
+  const f = event.target.elements;
+  try {
+    state.newInvite = await api('/api/invites', {
+      method: 'POST',
+      body: { note: f.note.value.trim(), role: f.role.value, days: Number(f.days.value) },
+    });
+    await loadInvites();
+    await renderSettings();
+    $('#invite-link')?.closest('.readkey-fresh')?.scrollIntoView({ block: 'center' });
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
 /**
  * readKeysBlock is the read-only keys' part of the Access panel.
  *
@@ -7921,6 +8712,7 @@ async function renderSettings() {
         <p class="panel-hint">${esc(t('users.panelHint'))}</p>
       </div>
       ${usersUI.panel({ users: state.users, me: state.session?.user })}
+      ${invitesBlock()}
     </section>` : ''}
 
     ${backupPanel()}
@@ -8073,6 +8865,8 @@ dashboardGroups.addEventListener('dragend', clearGroupDrag);
 $('#settings-body').addEventListener('submit', (event) => {
   if (event.target.id === 'password-form') onPasswordChange(event);
   if (event.target.id === 'readkey-form') onReadKeyCreate(event);
+  if (event.target.id === 'backup-schedule-form') onBackupScheduleSave(event);
+  if (event.target.id === 'invite-form') onInviteCreate(event);
 });
 
 async function onReadKeyCreate(event) {
@@ -8096,6 +8890,11 @@ async function onSettingsChange(event) {
   // the account, so neither goes through persistUI.
   if (event.target.id === 'backup-scope') {
     syncBackupScope();
+    return;
+  }
+  const scheduleForm = event.target.closest('#backup-schedule-form');
+  if (scheduleForm) {
+    syncBackupScheduleForm(scheduleForm);
     return;
   }
   if (event.target.id === 'restore-file') {
@@ -8292,25 +9091,29 @@ async function restoreFromFile(input) {
     });
     const text = await res.text();
     if (!res.ok) throw new Error(errorFrom(text) || t('common.error'));
-    const out = JSON.parse(text || '{}');
-    const counts = out.counts || {};
-    // What was put back, what happened to the previous state, and — if the file brings
-    // back sessions that were signed out after it was written — that. All three go into
-    // one sentence, because the page is about to be replaced and a message that arrives
-    // after the reload is a message nobody reads.
-    let message = t('backup.restored', { sensors: counts.sensors ?? 0, channels: counts.channels ?? 0 });
-    if (out.safety_copy) message += ' ' + t('backup.safetyCopy', { name: out.safety_copy });
-    if (out.token_epoch_notice) message += ' ' + t('backup.epochNotice');
-    toast(message);
-    // The whole page is out of date now: the accounts may be different, so may the
-    // role this person has. A reload is the only way to be sure nothing of the old
-    // installation is still on screen. It waits for the toast, which is the only place
-    // the result is said.
-    setTimeout(() => location.reload(), 4000);
+    finishRestore(JSON.parse(text || '{}'));
   } catch (err) {
     if (error) error.textContent = err.message;
     if (button) button.disabled = false;
   }
+}
+
+/**
+ * finishRestore reports a restore and reloads the page.
+ *
+ * What was put back, what happened to the previous state, and — if the file brings
+ * back sessions that were signed out after it was written — that. All three go into
+ * one sentence, because the page is about to be replaced and a message that arrives
+ * after the reload is a message nobody reads. The reload is the only way to be sure
+ * nothing of the old installation, the accounts and roles included, is on screen.
+ */
+function finishRestore(out) {
+  const counts = out.counts || {};
+  let message = t('backup.restored', { sensors: counts.sensors ?? 0, channels: counts.channels ?? 0 });
+  if (out.safety_copy) message += ' ' + t('backup.safetyCopy', { name: out.safety_copy });
+  if (out.token_epoch_notice) message += ' ' + t('backup.epochNotice');
+  toast(message);
+  setTimeout(() => location.reload(), 4000);
 }
 
 /** filenameFrom reads the suggested name out of a Content-Disposition header. */
@@ -8505,8 +9308,7 @@ async function onSettingsClick(event) {
   const account = state.users.find((u) => u.id === Number(button.dataset.id));
   try {
     if (action === 'copy-key') {
-      await copyText($('#api-key').textContent.trim());
-      toast(t('settings.copied'));
+      if (await copyText($('#api-key').textContent.trim())) toast(t('settings.copied'));
     } else if (action === 'new-key') {
       const result = await api('/api/api-key', { method: 'POST' });
       await renderSettings();
@@ -8515,9 +9317,32 @@ async function onSettingsClick(event) {
     } else if (action === 'drop-key') {
       await api('/api/api-key', { method: 'DELETE' });
       await renderSettings();
+    } else if (action === 'invite-copy') {
+      if (await copyText($('#invite-link').textContent.trim())) toast(t('settings.copied'));
+    } else if (action === 'invite-withdraw') {
+      if (!confirmDialog(t('invites.confirmWithdraw'))) return;
+      await api(`/api/invites/${Number(button.dataset.id)}`, { method: 'DELETE' });
+      state.newInvite = null;
+      await loadInvites();
+      await renderSettings();
+      toast(t('invites.withdrawn'));
+    } else if (action === 'backup-now') {
+      const entry = await api('/api/backups', { method: 'POST' });
+      await loadBackups();
+      await renderSettings();
+      toast(t('backupHistory.written', { name: entry.name }));
+    } else if (action === 'backup-get') {
+      await downloadHistoryBackup(button.dataset.name);
+    } else if (action === 'backup-restore') {
+      await restoreHistoryBackup(button.dataset.name);
+    } else if (action === 'backup-delete') {
+      if (!confirmDialog(t('backupHistory.confirmDelete', { name: button.dataset.name }))) return;
+      await api(`/api/backups/${encodeURIComponent(button.dataset.name)}`, { method: 'DELETE' });
+      await loadBackups();
+      await renderSettings();
+      toast(t('backupHistory.deleted'));
     } else if (action === 'readkey-copy') {
-      await copyText($('#readkey-secret').textContent.trim());
-      toast(t('settings.copied'));
+      if (await copyText($('#readkey-secret').textContent.trim())) toast(t('settings.copied'));
     } else if (action === 'readkey-revoke') {
       if (!confirmDialog(t('readKeys.confirmRevoke', { name: button.dataset.name }))) return;
       await api(`/api/read-keys/${Number(button.dataset.id)}`, { method: 'DELETE' });
@@ -8526,8 +9351,7 @@ async function onSettingsClick(event) {
       await renderSettings();
       toast(t('readKeys.revoked'));
     } else if (action === 'copy-doctor') {
-      await copyText($('#doctor-command').textContent.trim());
-      toast(t('settings.copied'));
+      if (await copyText($('#doctor-command').textContent.trim())) toast(t('settings.copied'));
     } else if (action === 'doctor-run') {
       await runDoctor(button);
     } else if (action === 'backup-download') {
@@ -8535,8 +9359,7 @@ async function onSettingsClick(event) {
     } else if (action === 'config-export') {
       await downloadConfig(button);
     } else if (action === 'metrics-copy') {
-      await copyText($('#metrics-token').value);
-      toast(t('settings.copied'));
+      if (await copyText($('#metrics-token').value)) toast(t('settings.copied'));
     } else if (action === 'metrics-rotate') {
       await rotateMetricsToken();
     } else if (action === 'metrics-disable') {
@@ -8545,8 +9368,7 @@ async function onSettingsClick(event) {
       await setStatusToken('PUT');
       toast(t('status.enabled'));
     } else if (action === 'status-copy') {
-      await copyText($('#status-url').value);
-      toast(t('settings.copied'));
+      if (await copyText($('#status-url').value)) toast(t('settings.copied'));
     } else if (action === 'status-rotate') {
       if (!confirmDialog(t('status.rotateConfirm'))) return;
       await setStatusToken('PUT');
@@ -8636,19 +9458,21 @@ async function onSettingsClick(event) {
 }
 
 /**
- * copyText puts text on the clipboard, and falls back to selecting it.
+ * copyText puts text on the clipboard and reports whether it got there.
  *
  * The dashboard is usually reached over plain HTTP on a home network, where the
- * clipboard API refuses to run — it is restricted to secure contexts. That would
- * make "Copy all" fail silently at the one moment it matters most, so the fallback
- * at least leaves the text selected for a manual copy.
+ * clipboard API refuses to run — it is restricted to secure contexts. The older
+ * execCommand route still works there inside a click, so it is the fallback; if
+ * that fails too, the text is left selected in a field for a manual copy and the
+ * toast says so instead of claiming success. Callers report success themselves,
+ * and only when this returns true.
  */
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    // Fall through to the selection below.
+    // Not a secure context, or permission denied: try the older route.
   }
   const node = document.createElement('textarea');
   node.value = text;
@@ -8656,6 +9480,19 @@ async function copyText(text) {
   node.className = 'offscreen';
   document.body.appendChild(node);
   node.select();
+  let copied = false;
+  try {
+    copied = document.execCommand('copy');
+  } catch {
+    copied = false;
+  }
+  if (copied) {
+    node.remove();
+    return true;
+  }
+  // Leave the field selected for Ctrl+C, and tidy it away once focus moves on.
+  node.addEventListener('blur', () => node.remove(), { once: true });
+  node.focus();
   toast(t('settings.copyManual'));
   return false;
 }
