@@ -590,7 +590,7 @@ table { background: var(--glass); }
 
 /* The release banner at the top of the landing page. */
 .release-banner {
-  display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+  display: inline-flex; align-items: center; gap: 0.6rem; max-width: 100%;
   margin: 0 0 1.25rem; padding: 0.35rem 0.4rem 0.35rem 0.4rem;
   border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
   border-radius: 999px; background: var(--glass);
@@ -601,7 +601,12 @@ table { background: var(--glass); }
   padding: 0.15rem 0.65rem; border-radius: 999px;
   background: var(--accent); color: var(--accent-ink); font-weight: 650;
 }
-.release-banner span { padding-right: 0.6rem; }
+.release-banner b { flex: none; }
+.release-banner span { padding-right: 0.6rem; min-width: 0; line-height: 1.35; }
+/* On a phone the line can take two rows; a rounded box then reads better than a stretched pill. */
+@media (max-width: 520px) {
+  .release-banner { font-size: 0.82rem; border-radius: 1.1rem; }
+}
 
 /* ---------------------------------------------------------- what is new */
 .new-grid {
