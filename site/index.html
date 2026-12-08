@@ -52,7 +52,7 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <a class="release-banner" href="#new"><b>0.5.0</b><span>UPS, backup and update sensors, e-mail alerts</span></a>
+      <a class="release-banner" href="#new"><b>0.6.0</b><span>Sensors that say what they measured</span></a>
       <h1>Know when something<br>in your homelab breaks.</h1>
       <p class="lede">
         ProbeGlass watches your servers, services and network, and tells you
@@ -98,9 +98,9 @@
 <!-- ------------------------------------------------------------------- new -->
 <section id="new" class="section">
   <div class="wrap">
-    <h2>0.5.0: the homelab comes in</h2>
+    <h2>0.6.0: sensors say what they measured</h2>
     <p class="section-lede">
-      ProbeGlass now watches the things around your services, too.
+      A temperature reads as 43&nbsp;°C, not as a response time.
     </p>
     <div class="new-grid">
       <figure class="new-shot">
@@ -108,15 +108,15 @@
              alt="The settings overview: tiles for Look, Widgets, Monitoring, Access, Backup and Help, each with an icon and a line on what it holds.">
       </figure>
       <ul class="new-list">
-        <li><strong>Your backups, your UPS, your updates.</strong> Every
-        Duplicati job with its runs, a UPS over NUT with charge, runtime, load
-        and charts, and which containers have a newer image.</li>
-        <li><strong>Alerts by e-mail and through Home Assistant.</strong> Any
-        SMTP server, or any notify service on your phones.</li>
-        <li><strong>A weekly report.</strong> Uptime, outages, the most
-        troubled sensors and the backups, once a week, where you want it.</li>
-        <li><strong>More hands, safely.</strong> Read-only keys, invitation
-        links, a syslog receiver and scheduled backups of ProbeGlass itself.</li>
+        <li><strong>Values with their units.</strong> Temperatures, loads and
+        toner levels on the card and as curves with their alarm limits.</li>
+        <li><strong>An APC UPS like a NUT one.</strong> One check over SNMP
+        fills the full UPS window: battery, runtime, load, power cuts.</li>
+        <li><strong>Which containers have an update.</strong> A list with the
+        running and the new version, not just "Up".</li>
+        <li><strong>Messages worth reading and a smarter scan.</strong>
+        Application versions and health in the message; a network scan that
+        names hosts, spots HTTPS and offers each app's own checks.</li>
       </ul>
     </div>
     <p class="new-more">
@@ -427,7 +427,7 @@
   --restart unless-stopped \
   -p 8080:8080 \
   -v probeglass-data:/data \
-  ghcr.io/j000k3r/probeglass:0.5.0</code></pre>
+  ghcr.io/j000k3r/probeglass:0.6.0</code></pre>
         </div>
         <p>
           Open <code>http://localhost:8080</code> and set a password in the
@@ -438,8 +438,8 @@
         </p>
         <p class="muted">
           The image is on the GitHub Container Registry and is public, so no
-          account and no <code>docker login</code> is needed. <code>0.5.0</code>
-          is the exact version and never changes under you; <code>0.5</code>
+          account and no <code>docker login</code> is needed. <code>0.6.0</code>
+          is the exact version and never changes under you; <code>0.6</code>
           follows its patch releases and <code>latest</code> the newest release
           of all. Every build also carries the commit it was made from —
           <a href="https://github.com/j000k3r/probeglass/pkgs/container/probeglass">pick
@@ -464,7 +464,7 @@ docker compose up -d</code></pre>
         <div class="code">
           <button class="copy" data-copy="#cmd-demo" aria-label="Copy command">Copy</button>
 <pre id="cmd-demo"><code>docker run --rm -v probeglass-demo:/data \
-  ghcr.io/j000k3r/probeglass:0.5.0 seed --demo</code></pre>
+  ghcr.io/j000k3r/probeglass:0.6.0 seed --demo</code></pre>
         </div>
       </div>
 
