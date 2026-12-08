@@ -52,7 +52,7 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <a class="release-banner" href="#new"><b>0.4.0</b><span>The big redesign: a new look from dashboard to settings</span></a>
+      <a class="release-banner" href="#new"><b>0.5.0</b><span>Backups, UPS and container updates as sensors, e-mail and Home Assistant alerts</span></a>
       <h1>Know when something<br>in your homelab breaks.</h1>
       <p class="lede">
         ProbeGlass watches your servers, services and network, and tells you
@@ -80,7 +80,7 @@
     <figure class="hero-shot">
       <img src="img/dashboard.png" width="1600" height="1000"
            alt="The ProbeGlass dashboard: a sentence at the top saying what is wrong, counts of sensors up, slow and down, and groups of sensors drawn as lamps in a rack, each with a name, a response time and a sparkline.">
-      <figcaption>The dashboard in 0.4.0, on invented data.</figcaption>
+      <figcaption>The dashboard, on invented data.</figcaption>
     </figure>
   </div>
 </section>
@@ -88,8 +88,8 @@
 <!-- ---------------------------------------------------------------- glance -->
 <section class="strip">
   <div class="wrap strip-grid">
-    <div><strong>7</strong><span>sensor types</span></div>
-    <div><strong>6</strong><span>alert channels</span></div>
+    <div><strong>17</strong><span>sensor types</span></div>
+    <div><strong>9</strong><span>alert channels</span></div>
     <div><strong>7 d / 90 d / ∞</strong><span>history tiers</span></div>
     <div><strong>1</strong><span>file to back up</span></div>
   </div>
@@ -98,9 +98,9 @@
 <!-- ------------------------------------------------------------------- new -->
 <section id="new" class="section">
   <div class="wrap">
-    <h2>0.4.0: the big redesign</h2>
+    <h2>0.5.0: the homelab comes in</h2>
     <p class="section-lede">
-      Nothing you set up changes. Everything you look at does.
+      ProbeGlass now watches the things around your services, too.
     </p>
     <div class="new-grid">
       <figure class="new-shot">
@@ -108,25 +108,19 @@
              alt="The settings overview: tiles for Look, Widgets, Monitoring, Access, Backup and Help, each with an icon and a line on what it holds.">
       </figure>
       <ul class="new-list">
-        <li><strong>A dashboard that says what is wrong.</strong> One sentence
-        at the top, and every sensor a lamp in a rack.</li>
-        <li><strong>Settings you can find your way through.</strong> An
-        overview to start from, a sidebar with jump links, and pictures
-        instead of dropdowns.</li>
-        <li><strong>Eight themes.</strong> Light, Mist, Midnight, true Black,
-        Graphite, Forest and Plum, or Auto to follow the system.</li>
-        <li><strong>One look everywhere.</strong> Sign-in, dialogs, the sensor
-        editor, the status page, this website and the documentation.</li>
+        <li><strong>Your backups, your UPS, your updates.</strong> Every
+        Duplicati job with its runs, a UPS over NUT with charge, runtime, load
+        and charts, and which containers have a newer image.</li>
+        <li><strong>Alerts by e-mail and through Home Assistant.</strong> Any
+        SMTP server, or any notify service on your phones.</li>
+        <li><strong>A weekly report.</strong> Uptime, outages, the most
+        troubled sensors and the backups, once a week, where you want it.</li>
+        <li><strong>More hands, safely.</strong> Read-only keys, invitation
+        links, a syslog receiver and scheduled backups of ProbeGlass itself.</li>
       </ul>
     </div>
-    <div class="theme-strip" aria-label="Four of the eight themes">
-      <img src="img/theme-light.png" width="800" height="500" loading="lazy" alt="The dashboard in the Light theme.">
-      <img src="img/theme-dark.png" width="800" height="500" loading="lazy" alt="The dashboard in the Midnight theme.">
-      <img src="img/theme-black.png" width="800" height="500" loading="lazy" alt="The dashboard in the Black theme.">
-      <img src="img/theme-forest.png" width="800" height="500" loading="lazy" alt="The dashboard in the Forest theme.">
-    </div>
     <p class="new-more">
-      <a href="roadmap.html">What changed, and what 0.5.0 brings</a>
+      <a href="roadmap.html">What changed, and what comes next</a>
     </p>
   </div>
 </section>
@@ -347,6 +341,26 @@
             <td><code>192.168.1.2</code></td>
             <td>One <code>GET</code> of one OID over v1, v2c or v3, checked against a substring or a numeric range. Enough for a switch, a NAS or a UPS — deliberately not a walk and not traps. Device templates add a sensible set of checks for QNAP, Synology, UniFi and APC in one step.</td>
           </tr>
+          <tr>
+            <td><code>nut</code></td>
+            <td><code>ups@nas</code></td>
+            <td>Asks Network UPS Tools about a UPS: on mains or battery, charge, runtime and load. A power cut, a low battery or a battery to replace is a problem, and the sensor's window shows every value with charts.</td>
+          </tr>
+          <tr>
+            <td><code>duplicati</code></td>
+            <td><code>http://nas:8200</code></td>
+            <td>Judges every backup job on a Duplicati server: overdue for its schedule, last run failed, or never run. Each job's runs, sizes, warnings and errors are kept and drawn.</td>
+          </tr>
+          <tr>
+            <td><code>docker_updates</code></td>
+            <td><code>*</code></td>
+            <td>Compares each running container's image with its registry and names the ones with a newer build under the same tag. It never pulls or restarts anything.</td>
+          </tr>
+          <tr>
+            <td><code>syslog</code></td>
+            <td><code>192.168.1.2</code></td>
+            <td>Reads the syslog a device sends to ProbeGlass: an error, a matching message such as <code>link down</code>, or a device gone quiet.</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -368,6 +382,8 @@
           <tr><th>Channel</th><th>Minimum to configure</th><th>Also</th></tr>
         </thead>
         <tbody>
+          <tr><td>E-mail</td><td>SMTP server, sender, recipients</td><td>STARTTLS or TLS, login, message template</td></tr>
+          <tr><td>Home Assistant</td><td>Address, access token, notify service</td><td>Open the sensor on tap</td></tr>
           <tr><td>Telegram</td><td>Bot token, chat ID</td><td>Message template</td></tr>
           <tr><td>Discord</td><td>Webhook URL</td><td>Message template</td></tr>
           <tr><td>Matrix</td><td>Homeserver, access token, room ID</td><td>Message template</td></tr>
@@ -411,7 +427,7 @@
   --restart unless-stopped \
   -p 8080:8080 \
   -v probeglass-data:/data \
-  ghcr.io/j000k3r/probeglass:0.4.0</code></pre>
+  ghcr.io/j000k3r/probeglass:0.5.0</code></pre>
         </div>
         <p>
           Open <code>http://localhost:8080</code> and set a password in the
@@ -422,8 +438,8 @@
         </p>
         <p class="muted">
           The image is on the GitHub Container Registry and is public, so no
-          account and no <code>docker login</code> is needed. <code>0.4.0</code>
-          is the exact version and never changes under you; <code>0.4</code>
+          account and no <code>docker login</code> is needed. <code>0.5.0</code>
+          is the exact version and never changes under you; <code>0.5</code>
           follows its patch releases and <code>latest</code> the newest release
           of all. Every build also carries the commit it was made from —
           <a href="https://github.com/j000k3r/probeglass/pkgs/container/probeglass">pick
@@ -448,7 +464,7 @@ docker compose up -d</code></pre>
         <div class="code">
           <button class="copy" data-copy="#cmd-demo" aria-label="Copy command">Copy</button>
 <pre id="cmd-demo"><code>docker run --rm -v probeglass-demo:/data \
-  ghcr.io/j000k3r/probeglass:0.4.0 seed --demo</code></pre>
+  ghcr.io/j000k3r/probeglass:0.5.0 seed --demo</code></pre>
         </div>
       </div>
 

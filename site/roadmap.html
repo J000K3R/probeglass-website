@@ -71,41 +71,33 @@
   <div class="wrap narrow">
     <p class="eyebrow">Now</p>
     <p class="roadmap-now-text">
-      0.4.0 is released, and it is the big redesign. Nothing you set up changes,
-      but everything you look at does: the dashboard, the settings, the sign-in,
-      the dialogs and the status page share one new look.
-      <code>ghcr.io/j000k3r/probeglass:0.4.0</code> is the tag to pin;
-      <code>:dev</code> follows the branch where 0.5.0 is being built.
+      0.5.0 is released, and it brings the homelab in: backups, the UPS and
+      container updates are sensors now, alerts go out by e-mail and through
+      Home Assistant, and a weekly report sums it all up.
+      <code>ghcr.io/j000k3r/probeglass:0.5.0</code> is the tag to pin;
+      <code>:dev</code> follows the branch where 0.6.0 is being built.
     </p>
 
     <div class="now-grid">
       <article class="now-card">
-        <p class="now-kicker">Released in 0.4.0</p>
-        <h3>A dashboard that says what is wrong</h3>
-        <p>One sentence at the top names what is down or slow. Below it every
-        sensor is a lamp in a rack, so a red one finds you before you look for
-        it. The list, tree, wall and map views follow the same look.</p>
+        <p class="now-kicker">Released in 0.5.0</p>
+        <h3>Your backups, your UPS, your updates</h3>
+        <p>Every Duplicati job judged on its own, with its runs, sizes and errors. A UPS over NUT with charge, runtime, load, voltages and charts. And which running containers have a newer image.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.4.0</p>
-        <h3>Settings you can find your way through</h3>
-        <p>An overview of tiles to start from, a sidebar of categories with jump
-        links to each section, pictures instead of dropdowns, and the
-        explanations tucked behind small question marks.</p>
+        <p class="now-kicker">Released in 0.5.0</p>
+        <h3>Alerts by e-mail and through Home Assistant</h3>
+        <p>Any SMTP server with STARTTLS or TLS, or any notify service on your phones, where a tap opens the sensor.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.4.0</p>
-        <h3>Eight themes</h3>
-        <p>Light and Mist for the day; Midnight, true Black for OLED screens,
-        Graphite, Forest and Plum for the night; or Auto to follow the system.
-        Each combines with an accent colour, a density and a typeface.</p>
+        <p class="now-kicker">Released in 0.5.0</p>
+        <h3>A weekly report</h3>
+        <p>Uptime, outages, the most troubled and the slowest sensors, what is down and how the backups stand, once a week through the channels you pick.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.4.0</p>
-        <h3>Glass, from sign-in to status page</h3>
-        <p>Frosted panels over a soft glow, a display typeface for headings and a
-        new gauge as the mark. The website and the documentation now wear the
-        same look.</p>
+        <p class="now-kicker">Released in 0.5.0</p>
+        <h3>More hands, safely</h3>
+        <p>Read-only keys for wall displays and Home Assistant, invitation links instead of passwords passed on, a syslog receiver, and scheduled backups of ProbeGlass itself.</p>
       </article>
     </div>
 
@@ -125,32 +117,23 @@
       <span class="roadmap-node roadmap-node--next" aria-hidden="true"></span>
       <div class="roadmap-head">
         <h2>Next</h2>
-        <span class="roadmap-chip roadmap-chip--next">0.5.0</span>
+        <span class="roadmap-chip roadmap-chip--next">0.6.0</span>
       </div>
       <p class="section-lede">
-        What 0.5.0 is planned to hold, ordered by value per unit of work.
-        Plans, not promises.
+        What 0.6.0 is planned to hold. Plans, not promises.
       </p>
       <ul class="roadmap-list">
         <li>
-          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4 13.5 2.5M11.5 4.5l1.6 1.6M10 6l1.2 1.2"/></svg>
-          <span><strong>Read-only API keys.</strong> Several named keys that can read but never change anything, so a wall display, a script or a smart home can ask for status without an administrator’s key.</span>
-        </li>
-        <li>
-          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5 8 2.8l5.5 4.7"/><path d="M4 6.5v6.7h8V6.5"/><path d="M6.6 13.2V9.6h2.8v3.6"/></svg>
-          <span><strong>Home Assistant integration.</strong> A custom integration, installable through HACS, that shows every sensor as an entity with its state and response time.</span>
-        </li>
-        <li>
-          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.6"/><path d="M4.8 6h6.4M4.8 8.5h6.4M4.8 11h3.6"/></svg>
-          <span><strong>A syslog receiver.</strong> Switches, routers and NAS boxes send their logs to ProbeGlass. A syslog sensor goes down on a matching message, or when a device goes quiet for too long.</span>
-        </li>
-        <li>
           <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="3.9" rx="5" ry="2.1"/><path d="M3 3.9v8.2c0 1.16 2.24 2.1 5 2.1s5-.94 5-2.1V3.9M3 8c0 1.16 2.24 2.1 5 2.1s5-.94 5-2.1"/></svg>
-          <span><strong>Scheduled backups with a history.</strong> A nightly backup into a folder you choose, the last few kept, each one listed in Settings with a restore button.</span>
+          <span><strong>A MOS sensor.</strong> Array, disks, temperatures and SMART from the MOS API, with charts like the UPS.</span>
         </li>
         <li>
-          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="5.5" r="2.6"/><path d="M1.8 13.5c.6-2.5 2.4-3.8 4.7-3.8s4.1 1.3 4.7 3.8"/><path d="M12.5 5.5v4M10.5 7.5h4"/></svg>
-          <span><strong>Invitations and last activity.</strong> An invitation link instead of a password passed on by hand, and when each account was last active.</span>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12.5 6 8l3 2.5 5-6"/></svg>
+          <span><strong>Metrics for more sensors.</strong> SNMP values and ink levels as curves, on the per-probe numbers the UPS sensor introduced.</span>
+        </li>
+        <li>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11a5.5 5.5 0 1 1 11 0"/><path d="M8 11l3-3.5"/></svg>
+          <span><strong>A speed test sensor.</strong> Download, upload and ping over time.</span>
         </li>
       </ul>
     </div>
@@ -164,7 +147,7 @@
       <span class="roadmap-node roadmap-node--next" aria-hidden="true"></span>
       <div class="roadmap-head">
         <h2>Later</h2>
-        <span class="roadmap-chip roadmap-chip--later">after 0.5.0</span>
+        <span class="roadmap-chip roadmap-chip--later">after 0.6.0</span>
       </div>
       <ul class="roadmap-list">
         <li>
@@ -174,10 +157,6 @@
         <li>
           <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3.7" cy="8" r="1.9"/><circle cx="12.3" cy="3.7" r="1.9"/><circle cx="12.3" cy="12.3" r="1.9"/><path d="M5.4 7.1 10.7 4.7M5.4 8.9 10.7 11.3"/></svg>
           <span><strong>Remote probes:</strong> a second instance reporting into the first, for watching the homelab from outside.</span>
-        </li>
-        <li>
-          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="3.7" cy="8" r="1.9"/><circle cx="12.3" cy="3.7" r="1.9"/><circle cx="12.3" cy="12.3" r="1.9"/><path d="M5.4 7.1 10.7 4.7M5.4 8.9 10.7 11.3"/></svg>
-          <span><strong>A notification digest</strong> as well as event-driven alerts.</span>
         </li>
         <li>
           <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.9 3.3 3.7v4c0 2.9 1.9 5 4.7 6.3 2.8-1.3 4.7-3.4 4.7-6.3v-4Z"/><path d="M6.05 8.1 7.5 9.5l2.55-2.7"/></svg>
@@ -391,6 +370,12 @@
           <span><strong>0.4.0</strong> was the big redesign: a dashboard that says
           what is wrong in a sentence, every sensor a lamp in a rack, settings with
           an overview and visual pickers, and eight themes.</span>
+        </li>
+        <li>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5 8 2.8l5.5 4.7"/><path d="M4 6.5v6.7h8V6.5"/><path d="M6.6 13.2V9.6h2.8v3.6"/></svg>
+          <span><strong>0.5.0</strong> brought the homelab in: Duplicati, UPS,
+          container-update and syslog sensors, e-mail and Home Assistant alerts, a
+          weekly report, read-only keys, invitations and scheduled backups.</span>
         </li>
       </ul>
     </div>
