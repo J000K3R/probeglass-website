@@ -71,33 +71,33 @@
   <div class="wrap narrow">
     <p class="eyebrow">Now</p>
     <p class="roadmap-now-text">
-      0.6.0 is released, and its sensors say what they measured: values with
-      their units and curves, an APC UPS read like a NUT one, which containers
-      have an update, and a network scan that recognises what it finds.
-      <code>ghcr.io/j000k3r/probeglass:0.6.0</code> is the tag to pin;
-      <code>:dev</code> follows the branch where 0.7.0 is being built.
+      0.7.0 is released, and it knows your network and guards itself: a
+      scan that says what each device is, encrypted backups, an audit log and
+      a security check under Settings, and a hardened container.
+      <code>ghcr.io/j000k3r/probeglass:0.7.0</code> is the tag to pin;
+      <code>:dev</code> follows the branch where 0.8.0 is being built.
     </p>
 
     <div class="now-grid">
       <article class="now-card">
-        <p class="now-kicker">Released in 0.6.0</p>
-        <h3>Values with their units</h3>
-        <p>SNMP and JSON values read as 43&nbsp;°C or 87%, on the card and as curves with the alarm limits. Toner levels as a share of the cartridge.</p>
+        <p class="now-kicker">Released in 0.7.0</p>
+        <h3>A scan that says what each device is</h3>
+        <p>Names, makers and systems for every host it finds; phones and TVs sorted from servers; the application behind every open port, with its logo.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.6.0</p>
-        <h3>An APC UPS like a NUT one</h3>
-        <p>One SNMP check reads the PowerNet MIB and fills the same UPS window: state, battery, runtime, load, voltages and why it last switched to battery.</p>
+        <p class="now-kicker">Released in 0.7.0</p>
+        <h3>Encrypted backups</h3>
+        <p>Set a passphrase under Settings → Backup and every backup, downloaded or scheduled, is sealed with AES-256-GCM. A restore asks for it.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.6.0</p>
-        <h3>Which containers have an update</h3>
-        <p>The update sensor lists every container with its running and its available version, and the ones it could not check, with the reason.</p>
+        <p class="now-kicker">Released in 0.7.0</p>
+        <h3>An audit log and a security check</h3>
+        <p>Settings → Security lists every sign-in, lockout and change with who and from where, and checks the installation for what to fix.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.6.0</p>
-        <h3>Messages worth reading, a smarter scan</h3>
-        <p>Versions and health texts from the applications instead of a bare "200 OK"; a network scan that names hosts, tells HTTPS from HTTP and offers each app's own checks.</p>
+        <p class="now-kicker">Released in 0.7.0</p>
+        <h3>A hardened container</h3>
+        <p>Root dropped after the start, capabilities masked, actions and images pinned, Trivy, Grype, Dockle and fuzzing on every push.</p>
       </article>
     </div>
 
@@ -117,10 +117,10 @@
       <span class="roadmap-node roadmap-node--next" aria-hidden="true"></span>
       <div class="roadmap-head">
         <h2>Next</h2>
-        <span class="roadmap-chip roadmap-chip--next">0.7.0</span>
+        <span class="roadmap-chip roadmap-chip--next">0.8.0</span>
       </div>
       <p class="section-lede">
-        What 0.7.0 is planned to hold. Plans, not promises.
+        What 0.8.0 is planned to hold. Plans, not promises.
       </p>
       <ul class="roadmap-list">
         <li>
@@ -143,7 +143,7 @@
       <span class="roadmap-node roadmap-node--next" aria-hidden="true"></span>
       <div class="roadmap-head">
         <h2>Later</h2>
-        <span class="roadmap-chip roadmap-chip--later">after 0.7.0</span>
+        <span class="roadmap-chip roadmap-chip--later">after 0.8.0</span>
       </div>
       <ul class="roadmap-list">
         <li>
@@ -379,6 +379,12 @@
           values with units and curves, an APC UPS like NUT, container updates
           with versions, application versions in the messages and a smarter
           network scan.</span>
+        </li>
+        <li>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 13 3.6v4c0 3.2-2.1 5.4-5 6.6-2.9-1.2-5-3.4-5-6.6v-4z"/></svg>
+          <span><strong>0.7.0</strong> learned the network and guarded itself:
+          a scan that names every device, encrypted backups, an audit log, a
+          security check and a hardened container.</span>
         </li>
       </ul>
     </div>

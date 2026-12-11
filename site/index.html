@@ -52,7 +52,7 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <a class="release-banner" href="#new"><b>0.6.0</b><span>Sensors that say what they measured</span></a>
+      <a class="release-banner" href="#new"><b>0.7.0</b><span>Knows your network, guards itself</span></a>
       <h1>Know when something<br>in your homelab breaks.</h1>
       <p class="lede">
         ProbeGlass watches your servers, services and network, and tells you
@@ -98,9 +98,9 @@
 <!-- ------------------------------------------------------------------- new -->
 <section id="new" class="section">
   <div class="wrap">
-    <h2>0.6.0: sensors say what they measured</h2>
+    <h2>0.7.0: knows your network, guards itself</h2>
     <p class="section-lede">
-      A temperature reads as 43&nbsp;°C, not as a response time.
+      The scan tells a printer from a phone, and the installation tells you where it is exposed.
     </p>
     <div class="new-grid">
       <figure class="new-shot">
@@ -108,15 +108,16 @@
              alt="The settings overview: tiles for Look, Widgets, Monitoring, Access, Backup and Help, each with an icon and a line on what it holds.">
       </figure>
       <ul class="new-list">
-        <li><strong>Values with their units.</strong> Temperatures, loads and
-        toner levels on the card and as curves with their alarm limits.</li>
-        <li><strong>An APC UPS like a NUT one.</strong> One check over SNMP
-        fills the full UPS window: battery, runtime, load, power cuts.</li>
-        <li><strong>Which containers have an update.</strong> A list with the
-        running and the new version, not just "Up".</li>
-        <li><strong>Messages worth reading and a smarter scan.</strong>
-        Application versions and health in the message; a network scan that
-        names hosts, spots HTTPS and offers each app's own checks.</li>
+        <li><strong>A scan that says what each device is.</strong> Names,
+        makers and systems for every host, what is worth watching sorted from
+        what is not, and the application behind every open port.</li>
+        <li><strong>Encrypted backups.</strong> With a passphrase, every
+        backup is sealed with AES-256; a restore asks for it.</li>
+        <li><strong>An audit log and a security check.</strong> Under Settings
+        → Security: who signed in from where, what changed, and what to fix.</li>
+        <li><strong>A hardened container.</strong> Root dropped after the start,
+        every capability it does not need masked, a pinned supply chain and
+        more scanners and fuzzing on every push.</li>
       </ul>
     </div>
     <p class="new-more">
@@ -427,7 +428,7 @@
   --restart unless-stopped \
   -p 8080:8080 \
   -v probeglass-data:/data \
-  ghcr.io/j000k3r/probeglass:0.6.0</code></pre>
+  ghcr.io/j000k3r/probeglass:0.7.0</code></pre>
         </div>
         <p>
           Open <code>http://localhost:8080</code> and set a password in the
@@ -438,8 +439,8 @@
         </p>
         <p class="muted">
           The image is on the GitHub Container Registry and is public, so no
-          account and no <code>docker login</code> is needed. <code>0.6.0</code>
-          is the exact version and never changes under you; <code>0.6</code>
+          account and no <code>docker login</code> is needed. <code>0.7.0</code>
+          is the exact version and never changes under you; <code>0.7</code>
           follows its patch releases and <code>latest</code> the newest release
           of all. Every build also carries the commit it was made from —
           <a href="https://github.com/j000k3r/probeglass/pkgs/container/probeglass">pick
@@ -464,7 +465,7 @@ docker compose up -d</code></pre>
         <div class="code">
           <button class="copy" data-copy="#cmd-demo" aria-label="Copy command">Copy</button>
 <pre id="cmd-demo"><code>docker run --rm -v probeglass-demo:/data \
-  ghcr.io/j000k3r/probeglass:0.6.0 seed --demo</code></pre>
+  ghcr.io/j000k3r/probeglass:0.7.0 seed --demo</code></pre>
         </div>
       </div>
 
