@@ -648,3 +648,13 @@ table { background: var(--glass); }
   border-radius: 50%; background: var(--accent-soft); color: var(--accent);
 }
 .mos-hub-mark svg { width: 1.4rem; height: 1.4rem; }
+
+/* The live demo and MOS Hub cards under the hero, the same images as in the README. */
+.cta-cards-section { padding: 8px 0 32px; }
+.cta-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.cta-cards a { display: block; border-radius: 26px; transition: transform .15s ease; }
+.cta-cards a:hover { transform: translateY(-2px); }
+.cta-cards a:focus-visible { outline: 2px solid var(--accent, #8fb4ff); outline-offset: 3px; }
+.cta-cards img { display: block; width: 100%; height: auto; }
+@media (max-width: 760px) { .cta-cards { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .cta-cards a { transition: none; } .cta-cards a:hover { transform: none; } }
