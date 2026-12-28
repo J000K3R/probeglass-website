@@ -75,8 +75,9 @@ its own `<head>` and the same `.topbar` and `.footer` as the front page; the
 navigation carries its links back as `index.html#features` and the like, because
 the front page's in-page anchors mean nothing on a different page.
 
-Its content mirrors the roadmap in the documentation, which mirrors
-`docs/ROADMAP.md` in the program's repository. That is the source of truth:
+What is next comes live from GitHub, see below. The rest mirrors the roadmap in
+the documentation, which mirrors `docs/ROADMAP.md` in the program's repository.
+That is the source of truth:
 when it changes, this page changes with it, by hand, like everything else here.
 
 ### The feature board
