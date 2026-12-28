@@ -43,9 +43,11 @@ worth stating plainly:
   the page loads no third-party script, font or stylesheet. It works on a LAN
   with no internet access, which is the same promise the product makes.
 
-The one JavaScript file, `site/assets/site.js`, is about sixty lines and adds a
-menu toggle and copy buttons. With it blocked or broken, the page still reads
-completely and every command is still selectable by hand.
+Two small JavaScript files are written by hand. `site/assets/site.js` adds a menu
+toggle, copy buttons and the star count; `site/assets/roadmap.js` fills the
+feature board on the roadmap. With both blocked or broken, the pages still read
+completely, every command is still selectable by hand, and the board is a link
+to the same list on GitHub.
 
 ## Layout
 
@@ -56,7 +58,8 @@ site/
   demo.html             a redirect to demo/, for links made before it existed
   demo/                 the clickable demo — generated, see below
   assets/style.css      the whole stylesheet
-  assets/site.js        menu toggle + copy buttons, ~60 lines
+  assets/site.js        menu toggle, copy buttons, star count
+  assets/roadmap.js     the feature board on the roadmap
   img/*.svg             illustrations, generated
 .github/workflows/
   deploy.yml            uploads site/ to GitHub Pages
@@ -75,6 +78,29 @@ the front page's in-page anchors mean nothing on a different page.
 Its content mirrors the roadmap in the documentation, which mirrors
 `docs/ROADMAP.md` in the program's repository. That is the source of truth:
 when it changes, this page changes with it, by hand, like everything else here.
+
+### The feature board
+
+The one part nobody edits by hand is **What should come next?**. The reader's
+browser asks GitHub for the issues in `probeglass` and lists them, so the page is
+current without a deploy. An issue with the `enhancement` label, which the
+*Feature request* form sets, is a request; every other one is a known problem.
+Votes are cast on the issue itself; only 👍 counts, the other reactions are shown
+beside it. Everything else follows from the issue, so planning happens on GitHub
+and nowhere else:
+
+| On GitHub | On the board |
+|---|---|
+| a new feature request | under *Open for votes* |
+| a new bug report | under *Known problems*, until it is closed |
+| its **milestone** set, for example `0.8.0` | under that version, *Planned* |
+| somebody in **Assignees** | *In progress*, with their name and picture |
+| **Close issue** (as completed) | *Done*; the version's progress bar moves |
+| the **milestone** closed, once the version is out | moves to *Released* |
+| closed as not planned or as a duplicate | gone from the board |
+
+A new request appears without anybody approving it. To take one off the board,
+close it as not planned.
 
 ## The demo
 

@@ -658,3 +658,43 @@ table { background: var(--glass); }
 .cta-cards img { display: block; width: 100%; height: auto; }
 @media (max-width: 760px) { .cta-cards { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .cta-cards a { transition: none; } .cta-cards a:hover { transform: none; } }
+
+/* ------------------------------------------------- roadmap: feature board */
+.roadmap .board-lede { margin-bottom: 0; }
+.roadmap .board-actions { margin-top: 1.5rem; }
+.board-note { margin: 1.5rem 0 0; }
+.board-note:empty { display: none; }
+
+.board-group { margin-top: 2.25rem; }
+.board-group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; }
+.board-group-head h3 { margin: 0; font-size: 1.35rem; }
+.board-group-head span { color: var(--text-dim); font-size: 0.9rem; }
+.board-progress { height: 6px; margin-top: 0.7rem; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.board-progress span { display: block; height: 100%; border-radius: inherit; background: var(--ok); }
+
+.board-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.8rem; }
+.board-item {
+  display: flex; align-items: flex-start; gap: 1.1rem; padding: 1.1rem 1.2rem;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--glass);
+}
+.roadmap .board-item { margin-top: 0; }
+.board-vote {
+  flex: none; display: grid; justify-items: center; gap: 0.1rem;
+  width: 4.2rem; padding: 0.6rem 0.4rem;
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  background: var(--surface-2); color: var(--text); line-height: 1.3;
+}
+a.board-vote:hover { border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+.board-vote strong { font-family: var(--display); font-size: 1.25rem; }
+.board-vote-label { white-space: nowrap; color: var(--accent); font-size: 0.82rem; font-weight: 600; }
+.board-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.board-body h4 { margin: 0 0 0.3rem; font-family: var(--display); font-size: 1.08rem; font-weight: 650; }
+.board-body h4 a { color: var(--text); }
+.board-body p { margin: 0 0 0.7rem; color: var(--text-dim); font-size: 0.94rem; line-height: 1.5; }
+.board-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; color: var(--text-dim); font-size: 0.85rem; }
+.board-person { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--text); }
+.board-person img { border-radius: 50%; }
+@media (max-width: 460px) {
+  .board-item { gap: 0.85rem; padding: 1rem 0.9rem; }
+  .board-vote { width: 3.8rem; padding-inline: 0.2rem; }
+}
