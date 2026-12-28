@@ -15,7 +15,8 @@
     <circle cx="16" cy="19.5" r="3.1" fill="#3ddc97" stroke="none"/>
   </g>
   <text x="90" y="330" font-family="'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="92" font-weight="750" fill="#eaf0f8" letter-spacing="-2">ProbeGlass</text>
-  <text x="92" y="396" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="34" fill="#9eabc0">Know when something in your homelab breaks.</text>
+  <text x="92" y="392" font-family="'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="46" font-weight="650" fill="#eaf0f8" letter-spacing="-.5">Probe everything. Miss nothing.</text>
+  <text x="92" y="438" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="28" fill="#9eabc0">Know when something in your homelab breaks.</text>
   <!-- A rack of lamps, the dashboard's signature -->
   <g transform="translate(92 470)">
     <rect width="22" height="40" rx="6" fill="#3ddc97"/><rect x="32" width="22" height="40" rx="6" fill="#3ddc97"/>

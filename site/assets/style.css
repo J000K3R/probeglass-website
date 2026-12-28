@@ -194,6 +194,9 @@ code {
   letter-spacing: 0.12em; color: var(--accent); margin-bottom: 1rem;
 }
 
+/* What the slogan above it means, in one plain sentence. */
+.hero-sub { font-size: clamp(1.15rem, 2vw, 1.35rem); font-weight: 600; line-height: 1.35; margin-bottom: 0.75rem; }
+
 .lede { font-size: 1.1rem; color: var(--text-dim); max-width: 46ch; }
 
 .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.75rem 0 0; }
@@ -515,6 +518,7 @@ details p { margin: 0.8rem 0 0.2rem; color: var(--text-dim); font-size: 0.94rem;
 .footer { border-top: 1px solid var(--border); padding: 3rem 0 1.5rem; }
 .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 2rem; }
 @media (max-width: 720px) { .footer-grid { grid-template-columns: 1fr; gap: 1.5rem; } }
+.footer-slogan { margin: 0.6rem 0 0.35rem; font-weight: 600; }
 .footer h4 { margin-bottom: 0.75rem; }
 .footer ul { list-style: none; margin: 0; padding: 0; }
 .footer li { margin-bottom: 0.4rem; font-size: 0.9rem; }
@@ -545,6 +549,10 @@ body::before {
 }
 h1, h2, h3 { font-family: var(--display); letter-spacing: -0.025em; }
 h1 { font-weight: 750; font-size: clamp(2.4rem, 5.6vw, 4.2rem); line-height: 1.05; }
+/* The slogan is two sentences and stays on two lines: its longer one is about
+   8.4em wide, so the size follows the column it sits in. */
+.hero h1 { font-size: clamp(1.9rem, 9.8vw, 3.7rem); }
+@media (min-width: 901px) { .hero h1 { font-size: clamp(2.4rem, 4.6vw, 3.7rem); } }
 h2 { font-weight: 700; }
 h3 { font-weight: 650; }
 h4 { text-transform: none; letter-spacing: 0; font-size: 0.9rem; font-weight: 600; color: var(--text-dim); }

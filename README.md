@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/j000k3r/probeglass">
-    <img src="site/img/banner.svg" alt="ProbeGlass: know when something in your homelab breaks. Self-hosted, one container, open source." width="100%">
+    <img src="site/img/banner.svg" alt="ProbeGlass: Probe everything. Miss nothing. Know when something in your homelab breaks. Self-hosted, one container, open source." width="100%">
   </a>
 </p>
 
