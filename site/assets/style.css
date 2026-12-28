@@ -665,6 +665,29 @@ table { background: var(--glass); }
 .board-note { margin: 1.5rem 0 0; }
 .board-note:empty { display: none; }
 
+.board-tools { margin-top: 1.5rem; }
+.board-tools[hidden] { display: none; }
+/* 16px at least, or a phone zooms into the page when the field is tapped. */
+.board-search {
+  display: block; width: 100%; padding: 0.75rem 1.1rem;
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  background: var(--glass); color: var(--text); font: inherit; font-size: 1rem;
+}
+.board-search::placeholder { color: var(--text-dim); opacity: 1; }
+.board-search:focus-visible { border-radius: 999px; }
+.board-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
+.board-filter {
+  padding: 0.4rem 0.9rem; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--glass); color: var(--text-dim);
+  font: inherit; font-size: 0.88rem; font-weight: 550; cursor: pointer;
+}
+.board-filter:hover { color: var(--text); border-color: var(--text-faint); }
+.board-filter:focus-visible { border-radius: 999px; }
+.board-filter[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.board-filter span { font-weight: 400; }
+.board-found { margin: 0.9rem 0 0; }
+.board-found:empty { display: none; }
+
 .board-group { margin-top: 2.25rem; }
 .board-group-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; }
 .board-group-head h3 { margin: 0; font-size: 1.35rem; }

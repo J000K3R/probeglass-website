@@ -100,6 +100,9 @@ and nowhere else:
 | the **milestone** closed, once the version is out | moves to *Released* |
 | closed as not planned or as a duplicate | gone from the board |
 
+The search looks through titles, texts, numbers, versions and names, in the list
+the page has already loaded; the buttons narrow it by status.
+
 A new request appears without anybody approving it. To take one off the board,
 close it as not planned.
 
