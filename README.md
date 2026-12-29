@@ -13,7 +13,7 @@
 The landing page for [ProbeGlass](https://github.com/j000k3r/probeglass) —
 a small, self-hosted watchdog for your homelab.
 
-It is published at **https://j000k3r.github.io/probeglass-website/**.
+It is published at **https://probeglass.dev/**.
 
 ## What this repository is, and is not
 
@@ -22,8 +22,8 @@ Three repositories make up the project, and they have three different jobs:
 | Repository | Holds | Published at |
 |---|---|---|
 | [`probeglass`](https://github.com/j000k3r/probeglass) | The program itself | `ghcr.io/j000k3r/probeglass` |
-| [`probeglass-docs`](https://github.com/j000k3r/probeglass-docs) | Reference documentation, built with Docusaurus | `/probeglass-docs/` |
-| **`probeglass-website`** (this one) | The landing page: what it is, what it does, how to install it | `/probeglass-website/` |
+| [`probeglass-docs`](https://github.com/j000k3r/probeglass-docs) | Reference documentation, built with Docusaurus | [docs.probeglass.dev](https://docs.probeglass.dev/) |
+| **`probeglass-website`** (this one) | The landing page: what it is, what it does, how to install it | [probeglass.dev](https://probeglass.dev/) |
 
 The split is deliberate. The website answers *"should I run this?"* and the
 documentation answers *"how do I do X?"*. Putting both in one place produces a
@@ -167,6 +167,11 @@ To add or replace a screenshot:
 ## Deploying
 
 Push to `main`. The workflow does the rest.
+
+The domain `probeglass.dev` is set under *Settings → Pages → Custom domain*, not by a
+`CNAME` file, which GitHub ignores when Actions deploys. GitHub redirects the old
+address, `j000k3r.github.io/probeglass-website/`, for as long as that setting stays;
+released images link to it.
 
 **One-time setup:** *Settings → Pages → Source* must be set to **GitHub
 Actions**. Until it is, `configure-pages` finds no Pages site to configure and
