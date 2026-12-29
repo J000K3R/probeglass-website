@@ -667,6 +667,32 @@ table { background: var(--glass); }
 @media (max-width: 760px) { .cta-cards { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .cta-cards a { transition: none; } .cta-cards a:hover { transform: none; } }
 
+/* ------------------------------------------------------------- the video */
+#video { padding-top: clamp(1rem, 3vw, 2rem); }
+.video-grid {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 2rem; align-items: center;
+}
+.video-grid p { color: var(--text-dim); }
+.video-note { margin: 1.25rem 0 0; }
+.video-thumb {
+  position: relative; display: block; overflow: hidden;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+  box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.55);
+}
+.video-thumb:focus-visible { border-radius: var(--radius-lg); }
+.video-thumb img { display: block; width: 100%; height: auto; }
+/* Low and in the middle, where the picture is empty. */
+.video-play {
+  position: absolute; left: 50%; bottom: 7%; translate: -50% 0;
+  display: grid; place-items: center; width: 64px; height: 64px;
+  border-radius: 50%; background: #8fb4ff; color: #0b1430;
+  box-shadow: 0 8px 24px rgb(2 6 18 / 45%); transition: transform .15s;
+}
+.video-thumb:hover .video-play { transform: scale(1.08); }
+@media (max-width: 860px) { .video-grid { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .video-play { width: 48px; height: 48px; } }
+
 /* ------------------------------------------------- roadmap: feature board */
 .roadmap .board-lede { margin-bottom: 0; }
 .roadmap .board-actions { margin-top: 1.5rem; }

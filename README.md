@@ -142,6 +142,13 @@ the same check on every push, so a dashboard change that is not followed by
 `site/demo.html` is a redirect to `site/demo/`, kept for the links that pointed
 at the old address.
 
+## The video
+
+The video on the front page is a picture and a link, not an embedded player. The
+picture, `site/img/video-what-is-probeglass.jpg`, is served from here, so the page
+asks nothing of YouTube until somebody clicks. Keep it that way for further videos,
+and link them without the `?si=` part, which is a tracking id.
+
 ## The illustrations
 
 The dashboard pictures (`site/img/*.png`) are real screenshots.
