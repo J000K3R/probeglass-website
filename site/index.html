@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>ProbeGlass — a small, self-hosted watchdog for your homelab</title>
-<meta name="description" content="ProbeGlass monitors your servers, services and network from a single 14 MB binary. HTTP, TCP, TLS certificate, ping, DNS, Docker and SNMP sensors, six alert channels, and a year of history in one SQLite file.">
+<meta name="description" content="ProbeGlass monitors your servers, services and network from a single 14 MB binary. HTTP, TCP, TLS certificate, ping, DNS, Docker, SNMP and speed test sensors, nine alert channels, and a year of history in one SQLite file.">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
 
@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://probeglass.dev/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ProbeGlass — Probe everything. Miss nothing.">
-<meta property="og:description" content="HTTP, TCP, TLS certificate, ping, DNS, Docker and SNMP sensors. Six alert channels. A year of history in one SQLite file. One container.">
+<meta property="og:description" content="HTTP, TCP, TLS certificate, ping, DNS, Docker, SNMP and speed test sensors. Nine alert channels. A year of history in one SQLite file. One container.">
 <meta property="og:image" content="https://probeglass.dev/img/social-card.svg">
 <meta name="twitter:card" content="summary_large_image">
 </head>
@@ -41,7 +41,7 @@
       <a href="#install">Install</a>
       <a href="#about">About</a>
       <a href="roadmap.html">Roadmap</a>
-      <a href="demo.html">Live demo</a>
+      <a href="https://demo.probeglass.dev">Live demo</a>
       <a class="nav-ext" href="https://docs.probeglass.dev/">Docs</a>
       <a class="nav-ext" href="https://github.com/j000k3r/probeglass">GitHub</a>
     </nav>
@@ -54,7 +54,7 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <a class="release-banner" href="#new"><b>0.7.0</b><span>Knows your network, guards itself</span></a>
+      <a class="release-banner" href="#new"><b>0.8.0</b><span>Mail worth reading, disks and bandwidth watched</span></a>
       <h1>Probe everything.<br>Miss nothing.</h1>
       <p class="hero-sub">Know when something in your homelab breaks.</p>
       <p class="lede">
@@ -66,7 +66,7 @@
 
       <div class="cta-row">
         <a class="btn btn-primary" href="#install">Get started</a>
-        <a class="btn" href="demo.html">Try it in the browser</a>
+        <a class="btn" href="https://demo.probeglass.dev">Try it in the browser</a>
         <a class="btn" href="#tour">Take the tour</a>
       </div>
 
@@ -91,7 +91,7 @@
 <!-- ------------------------------------------------------------ try it -->
 <section class="cta-cards-section">
   <div class="wrap cta-cards">
-    <a href="demo.html"><img src="img/live-demo.svg" width="600" height="150" alt="Open the live demo: the real dashboard in your browser, no install"></a>
+    <a href="https://demo.probeglass.dev"><img src="img/live-demo.svg" width="600" height="150" alt="Open the live demo: the real dashboard in your browser, no install"></a>
     <a href="https://mos-official.net/de/apps.html?search=probeglass"><img src="img/mos-hub-card.svg" width="600" height="150" alt="Install it from the MOS Hub: one click on MOS, nothing to prepare by hand"></a>
   </div>
 </section>
@@ -115,7 +115,7 @@
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://youtu.be/onl3qld-LlU">Watch on YouTube</a>
-        <a class="btn" href="demo/">Live demo</a>
+        <a class="btn" href="https://demo.probeglass.dev">Live demo</a>
       </div>
       <p class="muted video-note">
         The video opens on YouTube. This page loads nothing from there.
@@ -128,7 +128,7 @@
 <!-- ---------------------------------------------------------------- glance -->
 <section class="strip">
   <div class="wrap strip-grid">
-    <div><strong>17</strong><span>sensor types</span></div>
+    <div><strong>19</strong><span>sensor types</span></div>
     <div><strong>9</strong><span>alert channels</span></div>
     <div><strong>7 d / 90 d / ∞</strong><span>history tiers</span></div>
     <div><strong>1</strong><span>file to back up</span></div>
@@ -138,26 +138,28 @@
 <!-- ------------------------------------------------------------------- new -->
 <section id="new" class="section">
   <div class="wrap">
-    <h2>0.7.0: knows your network, guards itself</h2>
+    <h2>0.8.0: mail worth reading, disks and bandwidth watched</h2>
     <p class="section-lede">
-      The scan tells a printer from a phone, and the installation tells you where it is exposed.
+      An alert you can read at a glance, and two more things worth keeping an eye on.
     </p>
     <div class="new-grid">
       <figure class="new-shot">
-        <img src="img/settings-overview.png" width="1600" height="1000" loading="lazy"
-             alt="The settings overview: tiles for Look, Widgets, Monitoring, Access, Backup and Help, each with an icon and a line on what it holds.">
+        <img src="img/mail-editor.png" width="1602" height="1123" loading="lazy"
+             alt="The mail editor: a ribbon with formatting at the top, below it an alert that says NAS needs you, and beside it the list of variables.">
       </figure>
       <ul class="new-list">
-        <li><strong>A scan that says what each device is.</strong> Names,
-        makers and systems for every host, what is worth watching sorted from
-        what is not, and the application behind every open port.</li>
-        <li><strong>Encrypted backups.</strong> With a passphrase, every
-        backup is sealed with AES-256; a restore asks for it.</li>
-        <li><strong>An audit log and a security check.</strong> Under Settings
-        → Security: who signed in from where, what changed, and what to fix.</li>
-        <li><strong>A hardened container.</strong> Root dropped after the start,
-        every capability it does not need masked, a pinned supply chain and
-        more scanners and fuzzing on every push.</li>
+        <li><strong>A sensor for NASes running MOS.</strong> Disk temperatures,
+        SMART, pools and power from the MOS API, with charts. A sleeping disk
+        stays asleep.</li>
+        <li><strong>A speed test over time.</strong> Download, upload and ping
+        through Cloudflare or your own LibreSpeed, with a limit for each.</li>
+        <li><strong>E-mails you can design.</strong> Alerts and the weekly report
+        arrive laid out, with six templates and an editor that works in the mail
+        itself, in English or German.</li>
+        <li><strong>A container log that says what to do.</strong> One line per
+        event, advice under every warning, and a link to the documentation.</li>
+        <li><strong>Long-term uptime that counts every probe.</strong> Days within
+        the last 90 are repaired on the first start.</li>
       </ul>
     </div>
     <p class="new-more">
@@ -177,7 +179,7 @@
 
     <div class="cards">
       <article class="card">
-        <h3>Seventeen kinds of sensor</h3>
+        <h3>Nineteen kinds of sensor</h3>
         <p>
           HTTP and HTTPS with a status range, a body match and a size cap. TCP
           with optional TLS and a send/expect exchange. TLS certificates and
@@ -186,7 +188,8 @@
           you name. Docker containers, health and restart counts, and which of
           them have a newer image. Single-OID SNMP over v1, v2c or v3 from a
           switch, NAS or UPS. A UPS through NUT, Duplicati backup jobs and the
-          syslog your devices send. And a template catalogue for homelab
+          syslog your devices send. A NAS running MOS, with its disks, SMART and
+          pools. A speed test of your connection over time. And a template catalogue for homelab
           hardware and apps. The MOS NAS OS template reads CPU,
           memory, disks, pools, containers and sensors from its API. A real
           device check runs before anything is created. Configured in the web UI,
@@ -332,7 +335,7 @@
         invented data: open a sensor, follow a chart across a week, acknowledge
         an incident.
       </p>
-      <a class="btn btn-primary" href="demo.html">Open the live demo</a>
+      <a class="btn btn-primary" href="https://demo.probeglass.dev">Open the live demo</a>
     </div>
   </div>
 </section>
@@ -407,6 +410,16 @@
             <td><code>192.168.1.2</code></td>
             <td>Reads the syslog a device sends to ProbeGlass: an error, a matching message such as <code>link down</code>, or a device gone quiet.</td>
           </tr>
+          <tr>
+            <td><code>mos</code></td>
+            <td><code>nas.lan</code></td>
+            <td>Reads a NAS running MOS through its API: disk temperatures, SMART and, if you want them, pools, mapped temperatures and power. It never wakes a sleeping disk.</td>
+          </tr>
+          <tr>
+            <td><code>speedtest</code></td>
+            <td><code>cloudflare</code></td>
+            <td>Measures download, upload and ping, through Cloudflare or a LibreSpeed server of your own, and raises an alarm past the limits you set. Every six hours unless told otherwise.</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -473,7 +486,7 @@
   --restart unless-stopped \
   -p 8080:8080 \
   -v probeglass-data:/data \
-  ghcr.io/j000k3r/probeglass:0.7.0</code></pre>
+  ghcr.io/j000k3r/probeglass:0.8.0</code></pre>
         </div>
         <p>
           Open <code>http://localhost:8080</code> and set a password in the
@@ -484,8 +497,8 @@
         </p>
         <p class="muted">
           The image is on the GitHub Container Registry and is public, so no
-          account and no <code>docker login</code> is needed. <code>0.7.0</code>
-          is the exact version and never changes under you; <code>0.7</code>
+          account and no <code>docker login</code> is needed. <code>0.8.0</code>
+          is the exact version and never changes under you; <code>0.8</code>
           follows its patch releases and <code>latest</code> the newest release
           of all. Every build also carries the commit it was made from —
           <a href="https://github.com/j000k3r/probeglass/pkgs/container/probeglass">pick
@@ -510,7 +523,7 @@ docker compose up -d</code></pre>
         <div class="code">
           <button class="copy" data-copy="#cmd-demo" aria-label="Copy command">Copy</button>
 <pre id="cmd-demo"><code>docker run --rm -v probeglass-demo:/data \
-  ghcr.io/j000k3r/probeglass:0.7.0 seed --demo</code></pre>
+  ghcr.io/j000k3r/probeglass:0.8.0 seed --demo</code></pre>
         </div>
       </div>
 
@@ -727,7 +740,7 @@ docker compose up -d</code></pre>
     <div>
       <h4>Project</h4>
       <ul>
-        <li><a href="demo/">Live demo</a></li>
+        <li><a href="https://demo.probeglass.dev">Live demo</a></li>
         <li><a href="https://www.youtube.com/@ProbeGlass">YouTube</a></li>
         <li><a href="https://github.com/j000k3r/probeglass">Source</a></li>
         <li><a href="https://github.com/j000k3r/probeglass/pkgs/container/probeglass">Container image</a></li>
