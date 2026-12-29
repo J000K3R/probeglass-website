@@ -5,6 +5,7 @@
 // in one object, views are pure functions of it, and everything the user can
 // type is escaped on the way into the DOM.
 
+import * as dialogs from './dialogs.js';
 import { isMailSetting, mountMailEditor } from './mailedit.js';
 import { t, applyTranslations, setLanguage, available, nameOf, locale } from './i18n.js';
 import * as C from './charts.js';
@@ -167,8 +168,10 @@ const ui = {
 // small helpers
 // ---------------------------------------------------------------------------
 
-const $ = (sel, root = document) => root.querySelector(sel);
-const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+// Without a root they reach the closed dialogs too, which are not in the document.
+const $ = (sel, root) => (root ? root.querySelector(sel) : dialogs.find(sel));
+const $$ = (sel, root) => (root ? Array.from(root.querySelectorAll(sel)) : dialogs.findAll(sel));
+dialogs.parkDialogs();
 
 /**
  * when renders a timestamp from the server in the reader's own clock and
@@ -675,7 +678,7 @@ async function persistUI(key, value, control) {
  * renderAll takes them with it.
  */
 async function repaintForLanguage() {
-  applyTranslations();
+  dialogs.everywhere().forEach((root) => applyTranslations(root));
   await renderAll();
   repaintBuiltControls();
   widgetsUI.repaint();
@@ -773,7 +776,7 @@ function showBootError(message, detail) {
 }
 
 async function boot() {
-  applyTranslations();
+  dialogs.everywhere().forEach((root) => applyTranslations(root));
   // Before anything can draw it: the first applyUIPreferences below already hands
   // the stored widget list to the strip, and a strip that is not wired yet would
   // take the list, remember it as drawn, and never draw it.
@@ -1438,6 +1441,7 @@ function patchSensorFromEvent(kind, payload) {
   if (kind === 'incident') {
     view.open_incident = payload.incident && !payload.incident.resolved_at ? payload.incident : null;
   }
+  updateMood();
   // The header is redrawn, not rebuilt: the tiles stay where they are and only
   // their contents are replaced. A rebuild here would tear the mini map's
   // viewport away between two probes.
@@ -1971,13 +1975,23 @@ function visibleSensors() {
   });
 }
 
-function renderDashboard() {
-  // The colour of the glow behind the page: the worst thing on the dashboard. A
-  // sensor that is down because of a maintenance window or a parent is not a new
-  // problem, so it does not turn the page red on its own.
+/**
+ * updateMood sets the colour of the glow behind the page: the worst thing on the
+ * dashboard. A sensor that is down because of a maintenance window or a parent is
+ * not a new problem, so it does not turn the page red on its own.
+ *
+ * It belongs wherever a status changes, not only where the page is redrawn: the
+ * live stream changes the header's sentence without a redraw, and the two must
+ * not contradict each other.
+ */
+function updateMood() {
   const live = state.sensors.filter((x) => !x.excuse);
   document.documentElement.dataset.mood = live.some((x) => x.status === 'down') ? 'down'
     : live.some((x) => x.status === 'warn') ? 'warn' : 'ok';
+}
+
+function renderDashboard() {
+  updateMood();
 
   // The header first, and through the strip's own refresh rather than a rebuild:
   // this runs on every poll, and rebuilding would take the mini map's viewport
@@ -2581,7 +2595,18 @@ async function openDetail(id) {
   await loadDetailBody(id);
 }
 
+// detailLoad numbers the draws of the window, so that an answer which arrives late
+// — a UPS that took ten seconds, a range that was left again — can tell that the
+// window has moved on.
+let detailLoad = 0;
+
+// How long the window waits for a UPS before it opens without it. One that is well
+// answers within this, and the window is then drawn once instead of twice.
+const UPS_GRACE_MS = 300;
+
 async function loadDetailBody(id) {
+  const load = ++detailLoad;
+  const current = () => load === detailLoad && state.detail === id;
   const body = $('#detail-body');
   const range = state.range;
   try {
@@ -2590,28 +2615,41 @@ async function loadDetailBody(id) {
     const value = C.isValueSensor(sensor) && sensor.unit !== 'duration';
     const mos = sensor?.type === 'mos';
     const speed = sensor?.type === 'speedtest';
-    const [series, uptime, results, backups, ups, metrics, containers, nas] = await Promise.all([
+    // The one answer that comes from the device and not from the database. It can
+    // take ten seconds or fail while the stored history is fine, so nothing waits
+    // for it: the window shows what it has, and the live values follow.
+    let live = { pending: true };
+    const liveRead = nut
+      ? api(`/api/sensors/${id}/ups`).catch((err) => ({ error: err.message })).then((answer) => { live = answer; })
+      : null;
+    const [series, uptime, results, backups, metrics, containers, nas] = await Promise.all([
       api(`/api/sensors/${id}/series?range=${range}`),
       api(`/api/sensors/${id}/uptime?range=${range}`),
       api(`/api/sensors/${id}/results?limit=40`),
       sensor?.type === 'duplicati' ? api(`/api/sensors/${id}/duplicati?runs=60`) : null,
-      // The live read can fail while the stored history is fine; the window
-      // shows what it has rather than nothing.
-      nut ? api(`/api/sensors/${id}/ups`).catch((err) => ({ error: err.message })) : null,
       nut || value || mos || speed ? api(`/api/sensors/${id}/metrics?range=${range}`) : null,
       sensor?.type === 'docker_updates' ? api(`/api/sensors/${id}/containers`) : null,
       mos ? api(`/api/sensors/${id}/mos`).catch(() => null) : null,
     ]);
-    if (state.detail !== id) return;
+    if (liveRead) await Promise.race([liveRead, new Promise((done) => { setTimeout(done, UPS_GRACE_MS); })]);
+    if (!current()) return;
+    const ups = () => ({ live, points: metrics?.points || [], range });
     body.innerHTML = detailMarkup(id, series, uptime, results, backups,
-      nut ? { live: ups, points: metrics?.points || [], range } : null,
+      nut ? ups() : null,
       { containers, values: value ? { points: metrics?.points || [], range } : null,
         mos: mos ? { points: metrics?.points || [], range, report: nas } : null,
         speed: speed ? { points: metrics?.points || [], range } : null });
     // Everything that had accumulated is on screen now.
     detailProbes = 0;
     hideDetailNotice();
+    if (live.pending && liveRead) {
+      await liveRead;
+      const slot = current() && $('#detail-ups');
+      const now = state.sensors.find((c) => c.id === id);
+      if (slot && now) slot.innerHTML = upsMarkup(now, ups(), C.widthOf(body, 720));
+    }
   } catch (err) {
+    if (!current()) return;
     body.innerHTML = `<p class="form-error">${esc(err.message)}</p>`;
   }
 }
@@ -2743,7 +2781,7 @@ function detailMarkup(id, series, uptime, results, backups, ups, extra = {}) {
     <p class="muted detail-sub">${esc(sensor.type)} · ${esc(sensor.target)}${sensor.group ? ` · ${esc(sensor.group)}` : ''}</p>
     ${tagLine}
     ${relationships}
-    ${ups ? upsMarkup(sensor, ups, width) : ''}
+    ${ups ? `<div id="detail-ups">${upsMarkup(sensor, ups, width)}</div>` : ''}
     ${updates ? containersMarkup(sensor, extra.containers) : ''}
     ${valued ? valueMarkup(sensor, extra.values, width) : ''}
     ${mosData ? mosMarkup(sensor, mosData, width) : ''}
@@ -2963,7 +3001,8 @@ function upsMarkup(sensor, ups, width) {
   ]);
 
   const liveError = live.error
-    ? `<p class="banner warn">${esc(t('ups.liveError', { error: live.error }))}</p>` : '';
+    ? `<p class="banner warn">${esc(t('ups.liveError', { error: live.error }))}</p>`
+    : live.pending ? `<p class="muted small" role="status">${esc(t('ups.reading'))}</p>` : '';
 
   // History: the probes store the numbers, so the charts reach back as far as
   // raw results are kept.
@@ -7105,7 +7144,7 @@ function openMailEditor() {
   const form = $('#modal-form');
   mailModal.open({ title: t('mail.title'), body: '', mode: 'mail', saveLabel: t('mail.apply') });
   mailEditor = mountMailEditor($('#mail-editor'), {
-    api, toast, docsURL, texts: state.messageTexts, config: readChannelConfig(form),
+    api, toast, docsURL, linked: !!state.session.base_url, texts: state.messageTexts, config: readChannelConfig(form),
     // Without the mail's own settings: those are the editor's draft.
     channel: () => {
       const channel = readChannelForm(form);
@@ -7293,7 +7332,7 @@ function readChannelForm(form) {
   const type = form.elements.type.value;
   const def = state.channelTypes.find((x) => x.type === type);
   const config = readChannelConfig(form);
-  const common = type === 'email' ? /^(language$|mail_|(title|body|headline)_template)/ : /^(language$|(title|body)_template)/;
+  const common = type === 'email' ? /^(language$|mail_|(title|body|headline|lead)_template)/ : /^(language$|(title|body)_template)/;
   for (const key of Object.keys(config)) {
     if (!common.test(key) && !def.fields.some((spec) => spec.key === key)) delete config[key];
   }
@@ -7327,7 +7366,7 @@ function renderChannels() {
       ${c.last_error ? `<p class="form-error">${esc(t('channels.error'))}: ${esc(c.last_error)}</p>` : ''}
       <div class="card-actions">
         <button class="btn" data-action="test" data-id="${c.id}">${esc(t('channels.test'))}</button>
-        <button class="btn" data-action="edit" data-id="${c.id}"${c.managed ? ' disabled' : ''}>${esc(t('sensor.edit'))}</button>
+        <button class="btn" data-action="edit" data-id="${c.id}"${c.managed ? ' disabled' : ''}>${esc(t('channels.edit'))}</button>
       </div>
     </article>`).join('');
   renderReport();
