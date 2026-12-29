@@ -17,13 +17,14 @@ It is published at **https://probeglass.dev/**.
 
 ## What this repository is, and is not
 
-Three repositories make up the project, and they have three different jobs:
+Four repositories make up the project, and each has its own job:
 
 | Repository | Holds | Published at |
 |---|---|---|
 | [`probeglass`](https://github.com/j000k3r/probeglass) | The program itself | `ghcr.io/j000k3r/probeglass` |
 | [`probeglass-docs`](https://github.com/j000k3r/probeglass-docs) | Reference documentation, built with Docusaurus | [docs.probeglass.dev](https://docs.probeglass.dev/) |
 | **`probeglass-website`** (this one) | The landing page: what it is, what it does, how to install it | [probeglass.dev](https://probeglass.dev/) |
+| [`probeglass-homeassistant`](https://github.com/J000K3R/probeglass-homeassistant) | The Home Assistant integration: every sensor as an entity | [HACS](https://hacs.xyz/) |
 
 The split is deliberate. The website answers *"should I run this?"* and the
 documentation answers *"how do I do X?"*. Putting both in one place produces a
