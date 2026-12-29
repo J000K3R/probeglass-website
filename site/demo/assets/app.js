@@ -7,6 +7,7 @@
 
 import * as dialogs from './dialogs.js';
 import { isMailSetting, mountMailEditor } from './mailedit.js';
+import { chatFrame, isChat, paintFrame } from './chatframes.js';
 import { t, applyTranslations, setLanguage, available, nameOf, locale } from './i18n.js';
 import * as C from './charts.js';
 import { helpButton, helpButtonText, init as initHelp, overlayHost } from './tooltip.js';
@@ -15,12 +16,14 @@ import { start as startTour, TOUR_VERSION } from './tour.js';
 import * as usersUI from './users.js';
 import * as layouts from './layouts.js';
 import * as mapUI from './map.js';
+import * as placeUI from './placepick.js';
 import * as userUI from './user.js';
 import * as searchUI from './search.js';
 import * as widgetsUI from './widgets.js';
 import * as iconUI from './icons.js';
 import * as settingsView from './settingsview.js';
 import * as securityUI from './security.js';
+import { bindTelegram, telegramPanel } from './telegram.js';
 
 const esc = C.esc;
 
@@ -7060,15 +7063,19 @@ async function openChannelEditor(existing) {
         <span>${esc(t('channels.enabled'))}</span></label>`,
   });
 
-  fillTextPlaceholders();
+  void drawExample();
+  let typeNow = def.type;
   const typeSelect = $('#channel-type');
   typeSelect.addEventListener('change', () => {
     const next = types.find((x) => x.type === typeSelect.value) || types[0];
     // Everything typed so far goes along: the texts are the same for every type, and
     // what the next type has no field for is left out when the form is read.
     const kept = readChannelConfig(form);
+    // A mail's texts are in the notation the message editor keeps.
+    if (typeNow === 'email') kept.text_format = 'rich';
+    typeNow = next.type;
     $('#channel-fields').innerHTML = channelFields(next, kept);
-    fillTextPlaceholders();
+    void drawExample();
   });
 
   if (existing && !existing.managed) {
@@ -7106,14 +7113,15 @@ function channelField(spec, def, config) {
 
 /**
  * Build the type's form from the API's field specs, with i18n overrides. The
- * message texts are folded away: most people never touch them, and they would
- * dominate a form that is otherwise a name and a token.
+ * message texts are not in it: the form shows what a message looks like, and the
+ * editor that opens from there is where they are written.
  */
 function channelFields(def, config = {}) {
   const isTemplate = (spec) => spec.key === 'title_template' || spec.key === 'body_template';
-  const plain = def.fields.filter((s) => !isTemplate(s)).map((s) => channelField(s, def, config)).join('');
+  const plain = def.fields.filter((s) => !isTemplate(s)).map((s) => channelField(s, def, config)
+    + (def.type === 'telegram' && s.key === 'bot_token' ? telegramPanel() : '')).join('');
   return plain + languageField(def, config)
-    + (def.type === 'email' ? mailDesign(config) : messageTexts(config)) + channelSetup(def);
+    + messageDesign(def, config) + channelSetup(def);
 }
 
 /**
@@ -7123,15 +7131,37 @@ function channelFields(def, config = {}) {
 const docsURL = (page = '') => state.session.docs_url + page;
 
 /**
- * mailDesign stands where the other types have their message texts: a mail has a look
- * as well, so both are edited in a window of their own. What that window decided is
- * kept here in hidden fields, which makes it part of the form like everything else.
+ * messageDesign shows what a message of this channel looks like and opens the editor
+ * for it. What the editor decided is kept here in hidden fields, which makes it part of
+ * the form like everything else.
  */
-function mailDesign(config) {
-  return `<div class="mail-open"><div><strong>${esc(t('mail.title'))}</strong>
-      <p class="muted small">${esc(t('mail.hint'))}</p></div>
+function messageDesign(def, config) {
+  const chat = isChat(def.type);
+  return `<div class="mail-open"><div><strong>${esc(t(chat ? 'channels.example.title' : 'mail.title'))}</strong>
+      <p class="muted small">${esc(t(chat ? 'channels.example.hint' : 'mail.hint'))}</p></div>
       <button type="button" class="btn" id="mail-open">${esc(t('mail.open'))}</button>
+      ${chat ? '<div id="message-example" hidden></div>' : ''}
       <div id="mail-config" hidden>${mailInputs(config)}</div></div>`;
+}
+
+let exampleTurn = 0;
+
+/** drawExample draws an outage the way this channel would announce it. */
+async function drawExample() {
+  const box = $('#message-example');
+  if (!box) return;
+  const mine = ++exampleTurn;
+  const channel = readChannelForm($('#modal-form'));
+  try {
+    const out = await api('/api/channels/preview', { method: 'POST', body: { ...channel, event: 'down' } });
+    if (mine !== exampleTurn || !box.isConnected) return;
+    box.innerHTML = chatFrame(channel.type, { ...out, title: esc(out.title) }, channel.config);
+    paintFrame(box, out.frame);
+    box.hidden = false;
+  } catch {
+    // The form works without its picture, and the editor says what is wrong.
+    if (mine === exampleTurn) box.hidden = true;
+  }
 }
 
 const mailInputs = (config) => Object.entries(config).filter(([key]) => isMailSetting(key))
@@ -7141,10 +7171,12 @@ let mailEditor = null;
 
 function openMailEditor() {
   const form = $('#modal-form');
-  mailModal.open({ title: t('mail.title'), body: '', mode: 'mail', saveLabel: t('mail.apply') });
+  const { type } = readChannelForm(form);
+  mailModal.open({ title: t(isChat(type) ? 'channels.example.title' : 'mail.title'), body: '', mode: 'mail', saveLabel: t('mail.apply') });
   mailEditor = mountMailEditor($('#mail-editor'), {
     api, toast, docsURL, linked: !!state.session.base_url, texts: state.messageTexts, config: readChannelConfig(form),
-    // Without the mail's own settings: those are the editor's draft.
+    formats: state.channelTypes.find((x) => x.type === type)?.formatting,
+    // Without the message's own settings: those are the editor's draft.
     channel: () => {
       const channel = readChannelForm(form);
       channel.config = Object.fromEntries(Object.entries(channel.config).filter(([key]) => !isMailSetting(key)));
@@ -7156,15 +7188,20 @@ function openMailEditor() {
 $('#mail-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const config = { ...mailEditor.draft };
+  if (!Object.keys(config).some((key) => key.includes('_template'))) delete config.text_format;
   $('#mail-config').innerHTML = mailInputs(config);
+  void drawExample();
   mailModal.close();
   toast(t('mail.applied'));
 });
 $('#modal').addEventListener('click', (event) => {
-  if (event.target.closest('#mail-open')) openMailEditor();
+  if (event.target.closest('#mail-open, #message-example')) openMailEditor();
 });
 
-/** loadMessageTexts reads the built-in messages and the variables they may use. */
+// A confirmed Telegram chat proves itself with a test message right away.
+bindTelegram($('#modal'), { api, chosen: () => $('#modal-test').click() });
+
+/** loadMessageTexts reads which messages there are and the variables they may use. */
 async function loadMessageTexts() {
   state.messageTexts ??= await api('/api/message-texts');
   return state.messageTexts;
@@ -7181,121 +7218,9 @@ function languageField(def, config) {
     </select></label>`;
 }
 
-/** The configuration keys of one message's texts; "" is every alert without its own. */
-const textKey = (part, event) => `cfg_${part}_template${event ? `_${event}` : ''}`;
-
-/**
- * messageTexts is where the words of every message can be replaced.
- *
- * All messages are in the form at once and one is shown, so switching between them
- * loses nothing and saving needs no bookkeeping. An empty box means the built-in
- * text, which stands in it as the placeholder.
- */
-function messageTexts(config) {
-  const events = [...state.messageTexts.messages.map((m) => m.event), ''];
-  const label = (event) => {
-    const own = config[textKey('title', event).slice(4)] || config[textKey('body', event).slice(4)];
-    return t(`channels.message.${event || 'any'}`) + (own ? ` (${t('channels.message.own')})` : '');
-  };
-  const panels = events.map((event, i) => {
-    const vars = (state.messageTexts.messages.find((m) => m.event === event) || state.messageTexts.messages[0]).variables;
-    const [title, body] = [textKey('title', event), textKey('body', event)];
-    return `<div class="message-text" data-message="${esc(event)}"${i ? ' hidden' : ''}>
-        ${event ? '' : `<p class="muted small">${esc(t('channels.message.anyHint'))}</p>`}
-        <label class="field"><span>${esc(t('channels.message.title'))}</span>
-          <input type="text" name="${title}" value="${esc(config[title.slice(4)] || '')}" autocomplete="off"></label>
-        <label class="field"><span>${esc(t('channels.message.body'))}</span>
-          <textarea name="${body}" rows="7">${esc(config[body.slice(4)] || '')}</textarea></label>
-        <div class="message-actions">
-          ${event ? `<button type="button" class="btn btn-small" data-message-act="insert">${esc(t('channels.message.insert'))}</button>
-          <button type="button" class="btn btn-small" data-message-act="preview">${esc(t('channels.message.preview'))}</button>` : ''}
-          <button type="button" class="btn btn-small" data-message-act="clear">${esc(t('channels.message.clear'))}</button>
-        </div>
-        <div class="message-preview" role="status" hidden></div>
-        <h4>${esc(t('channels.message.variables'))}</h4>
-        <p class="muted small">${esc(t('channels.message.variablesHint'))}</p>
-        <ul class="message-vars">${vars.map((name) => `<li>
-          <button type="button" data-message-var="${name}">%${name}%</button> <span>${esc(t(`channels.var.${name}`))}</span></li>`).join('')}</ul>
-      </div>`;
-  }).join('');
-  return `<details class="adv-fold" id="message-texts">
-      <summary>${esc(t('channels.templates'))}</summary>
-      <p class="muted small">${esc(t('channels.message.hint'))}
-        <a href="${esc(docsURL('concepts/alerts#message-templates'))}" target="_blank" rel="noopener noreferrer">${esc(t('channels.message.docs'))}</a></p>
-      <label class="field"><span>${esc(t('channels.message.which'))}</span>
-        <select id="message-pick">${events.map((event) => `<option value="${esc(event)}">${esc(label(event))}</option>`).join('')}</select></label>
-      ${panels}
-    </details>`;
-}
-
-/** builtInText is what a message says out of the box, in the language chosen above. */
-function builtInText(event) {
-  const code = $('#channel-language').value
-    || ($('#channel-type').value === 'webhook' ? 'en' : state.messageTexts.language);
-  return state.messageTexts.messages.find((m) => m.event === event)?.texts[code];
-}
-
-/** Put the built-in texts into the empty boxes as placeholders. */
-function fillTextPlaceholders() {
-  for (const panel of $$('#message-texts .message-text')) {
-    const text = builtInText(panel.dataset.message);
-    if (!text) continue;
-    panel.querySelector('input').placeholder = text.title;
-    panel.querySelector('textarea').placeholder = text.body;
-  }
-}
-
-async function previewMessage(panel) {
-  const box = panel.querySelector('.message-preview');
-  const channel = readChannelForm($('#modal-form'));
-  try {
-    const out = await api('/api/channels/preview', {
-      method: 'POST', body: { ...channel, event: panel.dataset.message },
-    });
-    box.innerHTML = '<strong></strong><pre></pre>';
-    box.firstChild.textContent = out.title;
-    box.lastChild.textContent = out.body;
-  } catch (err) {
-    box.textContent = err.message;
-  }
-  box.hidden = false;
-}
-
-// The texts live in a form that is rebuilt whenever the type changes, so their
-// handlers sit on the dialog that stays.
 $('#modal').addEventListener('change', (event) => {
-  if (event.target.id === 'message-pick') {
-    for (const panel of $$('#message-texts .message-text')) panel.hidden = panel.dataset.message !== event.target.value;
-  }
-  if (event.target.id === 'channel-language') fillTextPlaceholders();
-});
-
-$('#modal').addEventListener('focusin', (event) => {
-  const panel = event.target.closest('.message-text');
-  if (panel && event.target.matches('input, textarea')) panel.dataset.last = event.target.name;
-});
-
-$('#modal').addEventListener('click', (event) => {
-  const button = event.target.closest('[data-message-act], [data-message-var]');
-  if (!button) return;
-  const panel = button.closest('.message-text');
-  const [title, body] = [panel.querySelector('input'), panel.querySelector('textarea')];
-  if (button.dataset.messageVar) {
-    // Into the box that was typed in last, where the cursor stood.
-    const box = panel.dataset.last === title.name ? title : body;
-    box.setRangeText(`%${button.dataset.messageVar}%`, box.selectionStart, box.selectionEnd, 'end');
-    box.focus();
-    return;
-  }
-  if (button.dataset.messageAct === 'preview') {
-    void previewMessage(panel);
-    return;
-  }
-  const text = button.dataset.messageAct === 'insert' ? builtInText(panel.dataset.message) : { title: '', body: '' };
-  // Only the empty boxes are filled: a text somebody wrote is not thrown away by a
-  // button that promises a starting point.
-  if (button.dataset.messageAct === 'clear' || !title.value) title.value = text.title;
-  if (button.dataset.messageAct === 'clear' || !body.value) body.value = text.body;
+  // What stands in the example besides its words: the language, a sender, a topic.
+  if (event.target.id === 'channel-language' || /^cfg_(username|topic)$/.test(event.target.name)) void drawExample();
 });
 
 /**
@@ -7307,11 +7232,14 @@ $('#modal').addEventListener('click', (event) => {
  * together, and a recipe that talks about a box the form no longer has is worse
  * than none. It is drawn in full, not behind a fold — the reader who needs it is
  * exactly the reader who does not know it is worth opening — and it is rebuilt
- * with the fields whenever the type changes, so the two can never disagree.
+ * with the fields whenever the type changes, so the two can never disagree. A type
+ * whose recipe has been translated has it in the catalogue as well, one step a line.
  */
 function channelSetup(def) {
   if (!def.setup || !def.setup.length) return '';
-  const steps = def.setup.map((step) => `<li>${esc(step)}</li>`).join('');
+  const key = `channels.setup.${def.type}`;
+  const translated = t(key);
+  const steps = (translated === key ? def.setup : translated.split('\n')).map((step) => `<li>${esc(step)}</li>`).join('');
   return `<div class="channel-setup">
       <h4>${esc(t('channels.setup', { type: def.label }))}</h4>
       <ol>${steps}</ol>
@@ -7331,7 +7259,7 @@ function readChannelForm(form) {
   const type = form.elements.type.value;
   const def = state.channelTypes.find((x) => x.type === type);
   const config = readChannelConfig(form);
-  const common = type === 'email' ? /^(language$|mail_|(title|body|headline|lead)_template)/ : /^(language$|(title|body)_template)/;
+  const common = type === 'email' ? /^(language$|mail_|(title|body|headline|lead)_template)/ : /^(language$|text_format$|(title|body)_template)/;
   for (const key of Object.keys(config)) {
     if (!common.test(key) && !def.fields.some((spec) => spec.key === key)) delete config[key];
   }
@@ -8919,8 +8847,8 @@ function openSiteDialog(existing, { onSaved, onClosed, hint } = {}) {
     id: existing ? existing.name : '',
     body: `
       ${hint ? `<p class="muted small sheet-note">${esc(hint)}</p>` : ''}
-      <label class="field adv-hide"><span>${esc(t('sites.name'))}</span>
-        <input name="site_name" value="${esc(site.name)}" maxlength="64" required></label>
+      <label class="field"><span>${esc(t('sites.name'))}</span>
+        <input type="text" name="site_name" value="${esc(site.name)}" maxlength="64" required></label>
       <p class="muted small adv-hide">${esc(t('sites.nameHint'))}</p>
       ${choiceGroup('kind', site.kind, [
         { value: 'local', label: t('sites.kind.local') },
@@ -8928,6 +8856,7 @@ function openSiteDialog(existing, { onSaved, onClosed, hint } = {}) {
       ], esc(t('sites.kind')))}
       <div class="field adv-hide"><span>${withHelp(t('icons.label'), 'help.sites.icon')}</span>
         ${iconUI.iconFieldMarkup(site.icon || '')}</div>
+      ${placeUI.markup()}
       <div class="grid-2">
         <label class="field"><span>${esc(t('sites.latitude'))}</span>
           <input name="lat" type="number" step="any" min="-90" max="90" value="${esc(coord(site.lat))}"></label>
@@ -8939,8 +8868,18 @@ function openSiteDialog(existing, { onSaved, onClosed, hint } = {}) {
   // The dialog element outlives every opening, so this listener is added per
   // opening and taken off again by the first close: a listener left behind would
   // run once for every window that has been closed before.
+  // After open(), because the map measures its host and a closed dialog has no size.
+  // The other places say where a new one is likely to be.
+  const map = (state.settings && state.settings.map) || {};
+  const stopPicker = placeUI.mount(form, {
+    tileURL: map.tile_url || '',
+    attribution: map.attribution || '',
+    borders: map.borders !== 'off',
+    near: state.sites || [],
+  });
   const settled = () => {
     dialog.removeEventListener('close', settled);
+    stopPicker();
     const name = form.dataset.saved;
     if (name) onSaved?.(name);
     else onClosed?.();
