@@ -1774,7 +1774,7 @@ button.widget-pick-label {
 .pill.st-maint { color: var(--maint); background: color-mix(in srgb, var(--maint) 15%, transparent); border-color: color-mix(in srgb, var(--maint) 40%, transparent); }
 .pill.st-dep { color: var(--dep); background: color-mix(in srgb, var(--dep) 15%, transparent); border-color: color-mix(in srgb, var(--dep) 40%, transparent); }
 .tree-row.in-excused { background: color-mix(in srgb, var(--excuse) 7%, transparent); }
-.site-marker.in-excused { outline: 2px solid var(--excuse); outline-offset: 1px; }
+.site-marker.in-excused { outline: 2px solid var(--excuse); outline-offset: 2px; border-radius: 50%; }
 .pill.st-unknown { color: var(--unknown); }
 
 /* ------------------------------------------------------------------ charts */
@@ -2544,17 +2544,82 @@ label.field.check > span { color: var(--text); font-size: var(--text-3); }
   .mail-open { flex-wrap: wrap; }
 }
 
+/* Finding a Telegram chat: the bot to open, then the chats that spoke to it. */
+.tg-connect { display: grid; gap: var(--sp-3); margin: var(--pad) 0; padding: var(--pad-sm) var(--pad); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.tg-connect.is-done { border-color: var(--ok); }
+.tg-connect p { margin: 0; }
+.tg-connect .form-error:empty, .tg-found:empty, .tg-chats:empty { display: none; }
+.tg-start, .tg-chats li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.tg-start > div, .tg-chats li > div { min-width: 0; overflow-wrap: anywhere; }
+.tg-start .btn, .tg-chats .btn { flex: none; }
+.tg-found { display: grid; gap: var(--sp-3); }
+.tg-open { display: flex; align-items: center; gap: var(--pad); }
+.tg-open .qr { flex: none; width: 148px; height: 148px; padding: 0; image-rendering: auto; }
+.tg-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+.tg-chats { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.tg-chats li { padding: var(--sp-2) var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.tg-chats li.is-matched { border-color: var(--ok); }
+.tg-now { color: var(--ok); }
+@media (max-width: 520px) {
+  .tg-start, .tg-open, .tg-chats li { flex-direction: column; align-items: stretch; }
+  .tg-open .qr { align-self: center; }
+}
+
 /* The words of a channel's messages: one message at a time, its variables below. */
-.message-text h4 { margin: var(--pad) 0 0; font-size: var(--text-3); font-weight: 500; }
-.message-text textarea { width: 100%; }
 .message-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.message-preview { margin-top: var(--pad-sm); padding: var(--pad-sm) var(--pad); border-radius: var(--radius-sm); background: var(--surface-2); font-size: var(--text-3); overflow-wrap: anywhere; }
-.message-preview pre { margin: var(--sp-2) 0 0; font: inherit; white-space: pre-wrap; }
+
+/* A message where it arrives. The colours are those of the apps, not of the dashboard's
+   theme; the editor switches between light and dark with color-scheme alone. */
+.mail-tabs[hidden] { display: none; }
+.mail-open:has(#message-example) { flex-wrap: wrap; }
+.mail-open:has(#message-example) > div:first-child { flex: 1 1 240px; }
+#message-example { flex: 1 1 100%; min-width: 0; cursor: pointer; }
+#message-example > * { max-height: 300px; overflow: hidden; pointer-events: none; }
+#message-example[hidden] { display: none; }
+#chat-page, #chat-page + p { width: 100%; max-width: 660px; margin: 0 auto; }
+#chat-page .chat-page { padding: var(--sp-6) var(--sp-4); }
+.chat-page { --chat-back: light-dark(#fff, #1e1f24); --chat-card: light-dark(#f2f3f5, #2b2d33); --chat-ink: light-dark(#1d1f24, #e4e6eb); --chat-dim: light-dark(#5f6672, #a3a9b5); --chat-link: light-dark(#1264a3, #7ab8f5); min-width: 0; padding: var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--chat-back); color: var(--chat-ink); font-size: 15px; line-height: 1.45; text-align: left; }
+.chat-telegram { --chat-back: light-dark(#cfdfcb, #0f1a24); --chat-card: light-dark(#fff, #1d2c3b); }
+.chat-discord { --chat-back: light-dark(#fff, #313338); --chat-card: light-dark(#f2f3f5, #2b2d31); }
+.chat-ntfy, .chat-gotify, .chat-homeassistant { --chat-back: light-dark(#cdd6e6, #14171d); --chat-card: light-dark(#fff, #262a33); }
+.chat-row, .chat-push { display: flex; align-items: flex-start; gap: var(--sp-3); min-width: 0; }
+.chat-telegram .chat-row { align-items: flex-end; }
+.chat-column { flex: 1; min-width: 0; }
+.chat-avatar { flex: none; width: 36px; height: 36px; border-radius: 50%; }
+.chat-bubble { min-width: 0; max-width: 480px; padding: var(--sp-2) var(--sp-3); border-radius: 14px 14px 14px 4px; background: var(--chat-card); }
+.chat-bubble time { display: block; text-align: right; }
+.chat-page time, .chat-embed small, .chat-app { color: var(--chat-dim); font-size: 12px; }
+.chat-sender { display: flex; align-items: center; gap: var(--sp-2); }
+.chat-badge { padding: 0 4px; border-radius: 3px; background: light-dark(#e3e5e8, #5865f2); color: light-dark(#4a4f58, #fff); font-size: 10px; font-weight: 600; }
+.chat-embed { position: relative; max-width: 480px; margin-top: var(--sp-1); padding: var(--sp-3) var(--sp-4); border-radius: 4px; background: var(--chat-card); overflow: hidden; }
+.chat-bar { position: absolute; inset: 0 auto 0 0; width: 4px; }
+.chat-embed small { display: block; margin-top: var(--sp-2); }
+.chat-push { max-width: 480px; margin: 0 auto; padding: var(--sp-3); border-radius: 18px; background: var(--chat-card); box-shadow: 0 4px 16px rgb(0 0 0 / 14%); }
+.chat-app { display: flex; justify-content: space-between; gap: var(--sp-2); }
+.chat-line { display: flex; gap: var(--sp-1); }
+.chat-title { flex: 1; min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
+.chat-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-body code, .chat-json { font-family: var(--mono); font-size: 13px; }
+.chat-body code { padding: 1px 4px; border-radius: 4px; background: light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 10%)); color: inherit; }
+.chat-body a, .chat-link { color: var(--chat-link); }
+.chat-json { display: grid; gap: var(--sp-1); }
+.chat-pair { display: flex; flex-wrap: wrap; gap: 0 var(--sp-2); color: var(--chat-dim); }
+.chat-pair code { min-width: 0; background: none; color: inherit; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-pair .chat-title, .chat-pair .chat-body { flex: 1 1 260px; color: var(--chat-ink); font-weight: 400; }
+#chat-page [data-region][contenteditable='true'] { outline: 1px dashed light-dark(rgb(70 90 130 / 45%), rgb(150 170 210 / 45%)); outline-offset: 3px; border-radius: 2px; cursor: text; }
+#chat-page [data-region]:focus { outline: 2px solid #5b8cff; }
+#chat-page [data-region][contenteditable='true'] { margin-top: var(--sp-2); }
+#chat-page .chat-body[contenteditable='true'] { margin-block: var(--sp-3) var(--sp-2); }
+#chat-page .chat-pair [data-region][contenteditable='true'] { margin-block: var(--sp-1); }
+#chat-page .pg-void::before { content: attr(data-hint); float: left; height: 0; opacity: 0.55; pointer-events: none; }
+#chat-page .pg-chip { padding: 0 0.28em; border-radius: 0.3em; background: rgb(91 140 255 / 20%); box-shadow: inset 0 0 0 1px rgb(91 140 255 / 65%); cursor: pointer; }
+#chat-page .pg-empty { opacity: 0.65; font-style: italic; }
+#chat-page .pg-on { outline: 2px solid #5b8cff; outline-offset: 1px; }
 .message-vars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--sp-1) var(--pad); font-size: var(--text-4); color: var(--text-dim); }
 .message-vars button { padding: 2px var(--sp-1); border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--accent); font-family: var(--mono); font-size: inherit; cursor: pointer; }
 .message-vars button:hover { border-color: var(--accent); }
 
-.channel-setup {
+.channel-setup { overflow-wrap: anywhere;
   margin-top: var(--pad);
   padding: var(--pad-sm) var(--pad);
   border-left: 2px solid var(--accent);
@@ -3407,6 +3472,8 @@ label.field.check > span { color: var(--text); font-size: var(--text-3); }
   touch-action: none;
 }
 .map-canvas.is-dragging { cursor: grabbing; }
+/* A pinch scales every layer about the canvas's own corner; see map.js. */
+.map-canvas > * { transform-origin: 0 0; }
 
 /* The coastlines. The SVG is stretched over the canvas in CSS pixels and knows
    nothing about zoom: map.js writes the path once, in the map's world coordinates,
@@ -3484,50 +3551,101 @@ label.field.check > span { color: var(--text); font-size: var(--text-3); }
 .map-tile { position: absolute; width: 256px; height: 256px; user-select: none;
   pointer-events: none; }
 
+/* A pin: the site's symbol on a plate, in a ring that carries the status. */
 .site-marker {
+  --pin: var(--text-dim);
   position: absolute;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
   padding: 0;
   border: 0;
   background: transparent;
+  color: var(--text);
+  font: inherit;
   cursor: pointer;
 }
-
 /* Local and external differ in shape as well as in colour. Colour is taken —
    it belongs to the status ring — so the shape is what carries "in the house"
    against "somewhere else", and it survives being printed in grey. */
-.site-marker::after {
+.site-marker::before {
   content: '';
-  width: 13px;
-  height: 13px;
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
-  background: var(--text-dim);
-  border: 2px solid var(--surface);
+  background: var(--surface);
+  border: 3px solid var(--pin);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
 }
-.site-marker.k-external::after { border-radius: 3px; transform: rotate(45deg); }
-.site-marker.st-up::after { background: var(--ok); }
-.site-marker.st-down::after { background: var(--crit); }
-.site-marker.st-warn::after { background: var(--warn); }
-.site-marker.st-unknown::after { background: var(--unknown); }
-.site-marker.st-paused::after { background: var(--paused); }
+.site-marker.k-external::before { inset: 2px; border-radius: 6px; transform: rotate(45deg); }
+.site-marker:hover::before { background: var(--surface-3); }
+.site-marker:hover, .site-marker:focus-visible { z-index: 2; }
+.site-marker.st-up { --pin: var(--ok); }
+.site-marker.st-down { --pin: var(--crit); }
+.site-marker.st-warn { --pin: var(--warn); }
+.site-marker.st-unknown { --pin: var(--unknown); }
+.site-marker.st-paused { --pin: var(--paused); }
+/* A red pin is why somebody opens the map, so it lies over its neighbours. */
+.site-marker.st-down { z-index: 1; }
+
+.site-marker-face { position: relative; display: grid; place-items: center; font-size: var(--text-4); line-height: 1; }
+.site-marker-badge {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--crit);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
 
 .site-marker-label {
   position: absolute;
-  top: 20px;
+  top: 35px;
   left: 50%;
   transform: translateX(-50%);
   padding: var(--sp-0) var(--sp-2);
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
   color: var(--text);
-  font-size: var(--text-5);
+  font-size: var(--text-4);
+  font-weight: 600;
+  line-height: 1.25;
   white-space: nowrap;
   pointer-events: none;
 }
+.site-marker-label small { display: block; color: var(--text-dim); font-size: var(--text-5); font-weight: 400; }
+.site-marker-label small.is-down, .map-pop-sum.is-down, .map-unplaced .is-down { color: var(--crit); }
+
+/* The header's tile has room for a dot and for nothing written on it. */
+.is-compact .site-marker { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+.is-compact .site-marker::before { inset: 4px; border-width: 2px; border-color: var(--surface); background: var(--pin); }
+.is-compact .site-marker-face, .is-compact .site-marker-badge, .is-compact .site-marker-label small { display: none; }
+.is-compact .site-marker-label { top: 18px; font-size: var(--text-5); font-weight: 400; }
+
+/* Choosing a place, in the site editor. The pin is what the press leaves behind and
+   not a thing to press, or the spot under it could never be chosen. */
+.map-canvas.is-picking { cursor: crosshair; }
+.map-canvas.is-picking .site-marker { pointer-events: none; --pin: var(--accent); }
+.place-pick { display: grid; gap: var(--sp-2); }
+.place-pick p { margin: 0; }
+.map-host.place-map { height: 260px; }
+.place-hits { display: grid; max-height: 220px; overflow-y: auto; padding: var(--sp-1);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); }
+.place-hits[hidden] { display: none; }
+.place-hit { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3);
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit;
+  font-size: var(--text-3); text-align: left; cursor: pointer; }
+.place-hit:hover, .place-hit:focus-visible { background: var(--surface-3); }
+.place-hit .coord { color: var(--text-dim); font-size: var(--text-4); }
 
 .map-controls { position: absolute; top: 10px; right: 10px; display: flex;
   flex-direction: column; gap: var(--sp-1); }
@@ -3549,7 +3667,7 @@ label.field.check > span { color: var(--text); font-size: var(--text-3); }
 }
 .map-attribution a { color: inherit; }
 
-.map-legend { position: absolute; left: 10px; bottom: 10px; display: flex;
+.map-legend { position: absolute; left: 10px; bottom: 10px; display: flex; pointer-events: none;
   flex-wrap: wrap; gap: var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--bg) 80%, transparent); color: var(--text-dim);
   font-size: var(--text-5); }
@@ -3586,16 +3704,27 @@ label.field.check > span { color: var(--text); font-size: var(--text-3); }
 .map-pop {
   position: fixed;
   z-index: 60;
-  min-width: 190px;
-  max-width: 300px;
+  display: flex;
+  flex-direction: column;
+  min-width: 230px;
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: 420px;
   padding: var(--sp-2);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--surface-2);
   box-shadow: var(--shadow);
 }
-.map-pop-head { padding: var(--sp-1) var(--sp-3) var(--sp-2); font-weight: 650; border-bottom: 1px solid var(--border);
-  margin-bottom: var(--sp-1); }
+.map-pop-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* Stays put while its sensors scroll under it, and gives way to the next site's. */
+.map-pop-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3) var(--sp-2); font-weight: 650; background: var(--surface-2);
+  border-bottom: 1px solid var(--border); margin-bottom: var(--sp-1); }
+.map-pop-item + .map-pop-head, .map-pop-head + .map-pop-head { margin-top: var(--sp-2); }
+.map-pop-sum { margin-left: auto; color: var(--text-dim); font-size: var(--text-4); font-weight: 400; white-space: nowrap; }
+.map-pop-value { margin-left: auto; padding-left: var(--sp-2); color: var(--text-dim); font-size: var(--text-4);
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.map-pop-zoom { flex: 0 0 auto; justify-content: center; margin-top: var(--sp-1); color: var(--accent); }
 .map-pop-item {
   display: flex;
   align-items: center;
