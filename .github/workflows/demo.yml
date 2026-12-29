@@ -1,15 +1,15 @@
-# Fails when the published demo is no longer the dashboard the program serves.
+# Fails when the published demo is not the dashboard of the newest release.
 #
-# site/demo/ is not written by hand and cannot be kept in step by hand: it is the
-# dashboard's own files, plus the answers a recording of it asked a real
-# installation for. The moment internal/web/assets changes and nobody runs
-# `make demo`, this site starts serving yesterday's interface — a missing widget,
-# an old stylesheet, a call the recorded answers do not include — and nothing
-# else in the project would notice.
+# site/demo/ is not written by hand: it is the dashboard's own files, plus the
+# answers a recording of it asked a real installation for. The demo shows what
+# somebody gets who installs ProbeGlass today, so it is compared with the newest
+# release and not with the main branch, which may already be ahead of it. It is
+# regenerated with `make demo` from the release, in the pull request that brings
+# this site to the new version. That pull request stays red until the release exists.
 #
-# So this job does what a reader of the demo would do: it checks out the program,
-# builds the demo out of it, and compares. The program repository is public, so
-# the default token can read it and no secret is involved.
+# So this job does what a reader of the demo would do: it checks out the released
+# program, builds the demo out of it, and compares. The program repository is
+# public, so the default token can read it and no secret is involved.
 #
 # The comparison is the program's own script, ./scripts/check-demo.sh, which is
 # also what `make demo-check` runs. One implementation, two callers.
@@ -34,10 +34,21 @@ jobs:
         with:
           path: site-repo
 
+      # The release GitHub calls the latest one: never a draft or a pre-release.
+      - name: Find the newest release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/j000k3r/probeglass/releases/latest --jq .tag_name)
+          echo "Comparing with $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       - name: Check out the program
         uses: actions/checkout@v4
         with:
           repository: j000k3r/probeglass
+          ref: ${{ steps.release.outputs.tag }}
           path: program
 
       - name: Set up Go

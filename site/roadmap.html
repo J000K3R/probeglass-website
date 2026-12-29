@@ -76,33 +76,34 @@
   <div class="wrap narrow">
     <p class="eyebrow">Now</p>
     <p class="roadmap-now-text">
-      0.8.0 is released: a sensor for NASes running MOS, a speed test over
-      time, e-mails you can design, alerts in German, and a container log that
-      says what to do.
-      <code>ghcr.io/j000k3r/probeglass:0.8.0</code> is the tag to pin;
-      <code>:dev</code> follows the branch where the next version is being built.
+      0.9.0 is released: an editor for the messages of every channel, Telegram
+      without looking for a chat ID, a map that says what is wrong, and Docker
+      sensors that need only the socket.
+      <code>ghcr.io/j000k3r/probeglass:0.9.0</code> is the tag to pin;
+      <code>:dev</code> follows the branch where 1.0.0 is being built. 1.0.0 adds
+      no features and is about being stable.
     </p>
 
     <div class="now-grid">
       <article class="now-card">
-        <p class="now-kicker">Released in 0.8.0</p>
-        <h3>A sensor for NASes running MOS</h3>
-        <p>Disks with their temperatures and SMART status, pools, power draw and mapped sensors from the MOS API. A sleeping disk is named, not woken.</p>
+        <p class="now-kicker">Released in 0.9.0</p>
+        <h3>An editor for every message</h3>
+        <p>What e-mail has, the other channels have now too: write right in the example message, with variables as blocks and the formatting each service can show.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.8.0</p>
-        <h3>A speed test over time</h3>
-        <p>Download, upload and ping through Cloudflare or your own LibreSpeed server, with a limit for each that raises an alarm.</p>
+        <p class="now-kicker">Released in 0.9.0</p>
+        <h3>Telegram without a chat ID</h3>
+        <p>Paste the bot token, open the bot with a button or a QR code and tap Start. The chat shows up, and confirming it sends a test message.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.8.0</p>
-        <h3>E-mails you can design</h3>
-        <p>Alerts and the weekly report arrive laid out, in English or German. Six templates, and an editor that works in the mail itself.</p>
+        <p class="now-kicker">Released in 0.9.0</p>
+        <h3>A map that says what is wrong</h3>
+        <p>Pins show how many sensors are down, sites on one spot share a pin, and a site is placed by searching for a town or pressing on the map.</p>
       </article>
       <article class="now-card">
-        <p class="now-kicker">Released in 0.8.0</p>
-        <h3>A container log that says what to do</h3>
-        <p>One short line per event, warnings and errors marked, and under each of them advice and a link to the documentation.</p>
+        <p class="now-kicker">Released in 0.9.0</p>
+        <h3>Docker sensors that need only the socket</h3>
+        <p>Mounting it is enough. ProbeGlass finds the group the socket belongs to and keeps it, so PGID can stay as it is.</p>
       </article>
     </div>
 
@@ -305,6 +306,13 @@
           e-mails with an editor, alerts in German, a MOS sensor, a speed test, a
           readable container log and long-term uptime that counts every
           probe.</span>
+        </li>
+        <li>
+          <svg class="roadmap-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.2s4.6-4.2 4.6-7.7a4.6 4.6 0 0 0-9.2 0c0 3.5 4.6 7.7 4.6 7.7z"/><circle cx="8" cy="6.4" r="1.6"/></svg>
+          <span><strong>0.9.0</strong> put alerts in your own words: an editor for
+          every channel, Telegram without a chat ID, a map that says what is
+          wrong, sites placed with a click and Docker sensors that need only the
+          socket.</span>
         </li>
       </ul>
     </div>
