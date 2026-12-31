@@ -54,7 +54,7 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <a class="release-banner" href="#new"><b>0.9.0</b><span>Alerts in your words, a map that shows what is wrong</span></a>
+      <a class="release-banner" href="#new"><b>1.0.0</b><span>Stable: updates that keep everything working</span></a>
       <h1>Probe everything.<br>Miss nothing.</h1>
       <p class="hero-sub">Know when something in your homelab breaks.</p>
       <p class="lede">
@@ -138,27 +138,27 @@
 <!-- ------------------------------------------------------------------- new -->
 <section id="new" class="section">
   <div class="wrap">
-    <h2>0.9.0: alerts in your words, a map that shows what is wrong</h2>
+    <h2>1.0.0: stable</h2>
     <p class="section-lede">
-      Say it your way, on every channel, and see at a glance where something is down.
+      From here on an update needs nothing but the new image. What stays the same is
+      <a href="https://docs.probeglass.dev/operations/upgrading#what-stays-the-same">written down</a>.
     </p>
     <div class="new-grid">
       <figure class="new-shot">
-        <img src="img/dashboard-map.png" width="1600" height="900" loading="lazy"
-             alt="The map view: three sites as pins on a dark map, two of them red with the number of sensors that are down.">
+        <img src="img/message-templates.png" width="1699" height="1050" loading="lazy"
+             alt="The message editor with five ready-made texts for an outage: short, detailed, friendly, loud and technical. The friendly one is chosen and shown below.">
       </figure>
       <ul class="new-list">
-        <li><strong>An editor for every message.</strong> Telegram, Discord,
-        Slack, Matrix, ntfy, Gotify, Home Assistant and webhooks: write right in
-        the example, with variables, formatting and links.</li>
-        <li><strong>Telegram without a chat ID.</strong> Paste the bot token,
-        scan the QR code, tap Start and confirm. The rest is filled in.</li>
-        <li><strong>A map that says what is wrong.</strong> Pins show how many
-        sensors are down, and their lists start with those.</li>
-        <li><strong>Sites placed with a click.</strong> Search for a town, press
-        on the map or paste coordinates. Nobody outside is asked.</li>
-        <li><strong>Docker sensors that need only the socket.</strong> Mount it,
-        and the right group is found without setting PGID.</li>
+        <li><strong>A promise for all of 1.x.</strong> Your data, your
+        configuration, the API and your backups keep working with every update.</li>
+        <li><strong>One tag for all of it.</strong> <code>1</code> follows every
+        1.x release and never moves on to a 2.0.</li>
+        <li><strong>Five ready-made texts for every message.</strong> Short,
+        detailed, friendly, loud or technical, chosen for each message on its own.</li>
+        <li><strong>Settings that wait for you.</strong> What you are typing stays,
+        however long you take.</li>
+        <li><strong>German throughout.</strong> The forms of the alert channels
+        speak it to the last help text.</li>
       </ul>
     </div>
     <p class="new-more">
@@ -485,7 +485,7 @@
   --restart unless-stopped \
   -p 8080:8080 \
   -v probeglass-data:/data \
-  ghcr.io/j000k3r/probeglass:0.9.0</code></pre>
+  ghcr.io/j000k3r/probeglass:1.0.0</code></pre>
         </div>
         <p>
           Open <code>http://localhost:8080</code> and set a password in the
@@ -496,10 +496,10 @@
         </p>
         <p class="muted">
           The image is on the GitHub Container Registry and is public, so no
-          account and no <code>docker login</code> is needed. <code>0.9.0</code>
-          is the exact version and never changes under you; <code>0.9</code>
-          follows its patch releases and <code>latest</code> the newest release
-          of all. Every build also carries the commit it was made from —
+          account and no <code>docker login</code> is needed. <code>1.0.0</code>
+          is the exact version and never changes under you; <code>1.0</code>
+          follows its patch releases, <code>1</code> every 1.x release and
+          <code>latest</code> the newest release of all. Every build also carries the commit it was made from —
           <a href="https://github.com/j000k3r/probeglass/pkgs/container/probeglass">pick
           a <code>sha-…</code> tag there</a> if you want one exact build, and
           <code>dev</code> if you want whatever is in the tree today.
@@ -522,7 +522,7 @@ docker compose up -d</code></pre>
         <div class="code">
           <button class="copy" data-copy="#cmd-demo" aria-label="Copy command">Copy</button>
 <pre id="cmd-demo"><code>docker run --rm -v probeglass-demo:/data \
-  ghcr.io/j000k3r/probeglass:0.9.0 seed --demo</code></pre>
+  ghcr.io/j000k3r/probeglass:1.0.0 seed --demo</code></pre>
         </div>
       </div>
 
