@@ -64,7 +64,7 @@ site/
   img/*.svg             illustrations, generated
 .github/workflows/
   deploy.yml            uploads site/ to GitHub Pages
-  demo.yml              fails when the demo is no longer the current dashboard
+  demo.yml              fails when the demo is not the newest release
 ```
 
 ## The roadmap
@@ -136,9 +136,9 @@ make demo-check    # is the published one still what this tree would write?
 `site/demo/fingerprint.txt` is what the demo is made of: the dashboard's files,
 the shim and the bar, and the *shape* of every recorded answer — the values left
 out, because a week of invented history ends at whatever moment it was recorded
-and a checksum over those would change on every run. The **Demo** workflow runs
-the same check on every push, so a dashboard change that is not followed by
-`make demo` fails the build instead of quietly shipping yesterday's interface.
+and a checksum over those would change on every run. The demo shows the newest release,
+not the main branch, so regenerate it from the release tag and only for a release.
+The **Demo** workflow runs the same check against that tag on every push.
 
 `site/demo.html` is a redirect to `site/demo/`, kept for the links that pointed
 at the old address.
